@@ -82,13 +82,13 @@ export component FileExplorer inherits Rectangle {
                         font-weight: 1200;
                         vertical-alignment: center;
                     }
-                    // Button {
-                    //     text: "×";
-                    //     clicked => {
-                    //         root.drawer-open = false;
-                    //         root.toggle-drawer();
-                    //     }
-                    // }
+                    Button {
+                        text: "^";
+                        clicked => {
+                            root.drawer-open = false;
+                            root.toggle-drawer();
+                        }
+                    }
                 }
 
                 ScrollView {
@@ -135,11 +135,13 @@ export component FileExplorer inherits Rectangle {
             horizontal-stretch: 1;
             vertical-stretch: 1;
 
+            has-left     : root.drawer-open;
             row_data     : root.row-data;
             current_path : root.current-path;
             path_crumbs  : root.path-crumbs;
             synode-linked: root.synode-linked;
 
+            expand-left()         => { root.drawer-open = true; }
             row-selected(row)     => { root.row-selected(row); }
             row-double-click(row) => { root.row-double-click(row); }
             breadcrumb-clicked(p) => { root.breadcrumb-clicked(p); }

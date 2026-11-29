@@ -10,6 +10,7 @@ export component FileTable {
     property <int> sort-index: -1;
     property <bool> sort-ascending;
 
+    in property <bool> has-left : false;
     in property <bool> synode-linked : false;
 
     in-out property <string> current_path;
@@ -20,6 +21,7 @@ export component FileTable {
         {is_folder: true,  indent: [], fname: "folder", type: "folder",    size: "",  fullpath: "~/x/dir", iselected: false}
     ];
 
+    callback expand-left();
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
     callback upload();
@@ -66,6 +68,12 @@ export component FileTable {
         HorizontalLayout {
             spacing: 2pt;
 
+            if !root.has-left: Button {
+                text: "<< ";
+                clicked => {
+                    root.expand-left();
+                }
+            }
             // Breadcrumb bar: one button per folder in current_path, separated by a chevron.
             breadcrumb-bar := HorizontalLayout {
                 horizontal-stretch: 1;
