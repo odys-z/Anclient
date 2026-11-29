@@ -1,0 +1,150 @@
+import { StandardButton, Button } from "std-widgets.slint";
+import { FileTable } from "file-table.slint";
+import { IDs, AppState, UserDialogState, ExplorerState } from "app-state.slint";
+
+// The main window's dialogs. Each closes itself; the window (app-window.slint) places and opens them.
+
+/** Modal message box, opened by show_dlg() (src/helper.h) via App.show-message(). */
+export component MessageDialog inherits PopupWindow {
+    in property <string> heading;
+    in property <string> message;
+
+    close-policy: no-auto-close;
+
+    Rectangle {
+        background: #222;
+        border-color: #ff0;
+        border-width: 1px;
+        border-radius: 6px;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            Text {
+                text: root.heading;
+                font-size: 16px;
+                font-weight: 700;
+                color: #ff0;
+            }
+            Text {
+                text: root.message;
+                font-size: 14px;
+                color: #eee;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                StandardButton {
+                    kind: ok;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The files to upload (ExplorerState.upload-list, filled by the host when Upload is clicked), with
+ * check boxes to leave some out. Opened by App.show-upload().
+ */
+export component UploadDialog inherits PopupWindow {
+    /** Upload clicked: the host uploads the rows still checked. */
+    callback confirm();
+
+    close-policy: no-auto-close;
+
+    Rectangle {
+        background: #222;
+        border-color: #7fd7ff;
+        border-width: 1px;
+        border-radius: 6px;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            Text {
+                text: @tr("Upload");
+                font-size: 16px;
+                font-weight: 700;
+                color: #e5ffff;
+            }
+            Text {
+                text: @tr("{} file(s) selected. Uncheck the ones to leave out.", ExplorerState.model.upload-list.length);
+                color: #bbb;
+            }
+
+            // the explorer's list, with full paths and no previews
+            FileTable {
+                vertical-stretch: 1;
+                row_data     : ExplorerState.model.upload-list;
+                synode-linked: ExplorerState.model.synode-linked;
+                name-header  : @tr("Path");
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button {
+                    text: @tr("Cancel");
+                    clicked => { root.close(); }
+                }
+                Button {
+                    text: @tr("Upload");
+                    primary: true;
+                    enabled: ExplorerState.model.synode-linked;
+                    clicked => {
+                        root.close();
+                        root.confirm();
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The host-driven dialog of UserDialogState (dlg_0); nothing opens it yet. */
+export component HostDialog inherits PopupWindow {
+    // can dialog is actually showing the cpp contolled dynamic component here?
+    if AppState.model.dlg_type == IDs.dlg_0 : Dialog {
+        VerticalLayout {
+            Text {
+                text: UserDialogState.model.title;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: UserDialogState.model.title;
+                wrap: word-wrap;
+            }
+        }
+
+        // Standard Dialog buttons automatically align by platform guidelines
+        StandardButton {
+            kind: ok;
+            clicked => {
+                UserDialogState.ok();
+                root.close();
+            }
+        }
+
+        StandardButton {
+            kind: cancel;
+            visible: UserDialogState.model.has-cancel;
+            clicked => {
+                UserDialogState.cancel();
+                root.close();
+            }
+        }
+    }
+
+    StandardButton {
+        kind: ignore;
+        visible: UserDialogState.model.has-abort;
+        clicked => {
+            UserDialogState.cancel();
+            root.close();
+        }
+    }
+}
