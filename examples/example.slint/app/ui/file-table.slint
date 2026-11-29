@@ -3,6 +3,18 @@ import { SCheckbox } from "@surrealism/index.slint";
 import { SButton } from "../../surrealism-0.5.3/index.slint";
 import { PathItemData, SyncingIcon } from "models.slint";
 
+/** A draggable column separator in the table header. */
+component ColumnSeparator inherits TouchArea {
+    width: 6px;
+    mouse-cursor: col-resize;
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        width: 1px;
+        height: parent.height - 8px;
+        background: root.has-hover || root.pressed ? #7fd7ff : rgba(255, 255, 255, 0.12);
+    }
+}
+
 export component FileTable {
     preferred-width: 600px;
     preferred-height: 400px;
@@ -14,6 +26,42 @@ export component FileTable {
     in property <bool> synode-linked : false;
 
     in-out property <string> current_path;
+
+    // ---- Column widths ----------------------------------------------------
+    // Name is fitted to the longest file name on each folder load, within 20..180 chars.
+    // Every column can then be dragged wider without limit; double-clicking the separator
+    // on a column's right fits that column to its content, up to 1024 chars.
+    /** Name column: the user's width once dragged or double-clicked, else fitted to the folder. */
+    out property <length> name-width: root.name-user-width > 0 ? root.name-user-width : root.name-fit(20, 180);
+    in-out property <length> type-width: 120px;
+    in-out property <length> size-width: 100px;
+
+    private property <length> row-padding: 8px;
+    private property <length> sep-width: 6px;
+    private property <length> col-min: 40px;
+    /** Set by dragging or double-clicking the Name separator; 0 means "fit to the folder". */
+    private property <length> name-user-width: 0;
+    /** The checkbox and up to two icons in front of a file name. */
+    private property <length> name-prefix: 22pt + 2 * 14pt;
+    /** Width of one character, like CSS's "ch" unit (the width of "0"). */
+    private property <length> ch: ch-probe.preferred-width;
+    private property <length> table-width: 2 * root.row-padding + root.name-width + root.type-width + root.size-width;
+
+    /** Name column width for the longest file name, clamped to [min-chars, max-chars] characters. */
+    function name-fit(min-chars: int, max-chars: int) -> length {
+        return root.name-prefix
+             + max(min-chars * root.ch, min(name-probe.preferred-width, max-chars * root.ch))
+             + root.sep-width;
+    }
+    /** Width for a plain text column whose widest cell (header included) is `content`. */
+    function text-fit(content: length) -> length {
+        return min(content, 1024 * root.ch) + root.sep-width + 4px;
+    }
+
+    // A new model means a folder was loaded: fit the Name column to it again.
+    // (Measured lazily through name-width's binding: in this handler the probes still hold the old rows.)
+    // Rows changed in place, e.g. by sync flags, keep the user's width.
+    changed row_data => { root.name-user-width = 0; }
 
     /** Static rows for desgin. */
     in-out property <[PathItemData]> row_data: [
@@ -130,16 +178,47 @@ export component FileTable {
             }
         }
 
-        // Table Header
-        HorizontalLayout {
-            padding: 8px;
-            Text { text: @tr("Name"); width: 30%; color: #bbb; font-weight: 700; }
-            Text { text: @tr("Type"); width: 35%; color: #bbb; font-weight: 700; }
-            Text { text: @tr("Size"); width: 35%; color: #bbb; font-weight: 700; }
+        // Table Header: scrolls sideways together with the rows.
+        Rectangle {
+            height: 24pt;
+            clip: true;
+
+            HorizontalLayout {
+                x: rows-view.content-x;
+                width: max(parent.width, root.table-width);
+                padding-left: root.row-padding;
+                padding-right: root.row-padding;
+
+                Text { text: @tr("Name"); width: root.name-width - root.sep-width;
+                       color: #bbb; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                ColumnSeparator {
+                    moved => { root.name-user-width = max(root.name-prefix + 3 * root.ch, root.name-width + self.mouse-x - self.pressed-x); }
+                    double-clicked => { root.name-user-width = root.name-fit(4, 1024); }
+                }
+
+                Text { text: @tr("Type"); width: root.type-width - root.sep-width;
+                       color: #bbb; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                ColumnSeparator {
+                    moved => { root.type-width = max(root.col-min, root.type-width + self.mouse-x - self.pressed-x); }
+                    double-clicked => { root.type-width = root.text-fit(type-probe.preferred-width); }
+                }
+
+                Text { text: @tr("Size"); width: root.size-width - root.sep-width;
+                       color: #bbb; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                ColumnSeparator {
+                    moved => { root.size-width = max(root.col-min, root.size-width + self.mouse-x - self.pressed-x); }
+                    double-clicked => { root.size-width = root.text-fit(size-probe.preferred-width); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+            }
         }
 
-        ScrollView {
+        rows-view := ScrollView {
+          content-width: max(self.visible-width, root.table-width);
+
           VerticalLayout {
+            width: rows-view.content-width;
             for row in root.row_data : Rectangle {
                 background: row.iselected ? rgba(0, 120, 215, 0.2) : rgba(0, 0, 0, 0.02);
                 height: 24pt;
@@ -161,7 +240,7 @@ export component FileTable {
                 HorizontalLayout {
                     padding: 8px;
                     HorizontalLayout {
-                        width: 30%; height: parent.height;
+                        width: root.name-width; height: parent.height;
                         padding-top: 6pt;
                         padding-bottom: 6pt;
                         for icon in row.indent : Image {
@@ -235,12 +314,32 @@ export component FileTable {
                         }
                     }
 
-                    Text { width: 35%; color: #ccc; text: row.type; vertical-alignment: center; }
-                    Text { width: 35%; color: #ccc; text: row.size; vertical-alignment: center; }
+                    Text { width: root.type-width; color: #ccc; text: row.type; vertical-alignment: center; overflow: elide; }
+                    Text { width: root.size-width; color: #ccc; text: row.size; vertical-alignment: center; overflow: elide; }
+                    Rectangle { horizontal-stretch: 1; }
                 }
             }
           }
         }
       }
+    }
+
+    // Hidden probes measuring text widths: a layout's preferred width is its widest child.
+    Rectangle {
+        visible: false;
+        width: 0; height: 0;
+
+        ch-probe := Text { text: "0"; font-weight: 700; }
+        name-probe := VerticalLayout {
+            for row in root.row_data : Text { text: row.fname; font-weight: 700; }
+        }
+        type-probe := VerticalLayout {
+            Text { text: @tr("Type"); font-weight: 700; }
+            for row in root.row_data : Text { text: row.type; }
+        }
+        size-probe := VerticalLayout {
+            Text { text: @tr("Size"); font-weight: 700; }
+            for row in root.row_data : Text { text: row.size; }
+        }
     }
 }
