@@ -1,6 +1,8 @@
 import { HorizontalBox, VerticalBox, Button, ScrollView } from "std-widgets.slint";
-import { DesknownPaths, PathItemData, SyncingIcon } from "./models.slint";
+import { DesknownPaths, PathItemData, SyncingIcon, ExplorerView } from "./models.slint";
 import { FileTable } from "file-table.slint";
+import { MediaGrid } from "media-grid.slint";
+import { ExplorerToolbar } from "explorer-toolbar.slint";
 import { ExplorerState } from "app-state.slint";
 
 export component FileExplorer inherits Rectangle {
@@ -16,6 +18,15 @@ export component FileExplorer inherits Rectangle {
 
     private property <DesknownPaths> knowpaths: ExplorerState.model.knowpaths;
     private property <string> current-path: ExplorerState.model.current-path;
+
+    /** Auto: the media grid if the folder has at least one media file; else the user's choice. */
+    private property <bool> media-view:
+        ExplorerState.model.view == ExplorerView.media
+        || (ExplorerState.model.view == ExplorerView.auto && ExplorerState.model.media-count > 0);
+
+    // Each loaded folder starts with the automatic choice again.
+    private property <[PathItemData]> rows: ExplorerState.model.synfilelist;
+    changed rows => { ExplorerState.model.view = ExplorerView.auto; }
 
     private property <[PathItemData]> effective-drawer-items:
         ExplorerState.model.drawer-items.length > 0 ? ExplorerState.model.drawer-items : [
@@ -165,26 +176,46 @@ export component FileExplorer inherits Rectangle {
             }
         }
 
-        // Main File Table Area
-        // Existing file table content goes here
-        FileTable {
+        // Tool bar over the list or the media view of the folder
+        VerticalLayout {
             horizontal-stretch: 1;
-            vertical-stretch: 1;
+            padding: 8px;
+            spacing: 4px;
 
-            has-left     : ExplorerState.model.drawer-open;
-            row_data     : ExplorerState.model.synfilelist;
-            current_path : ExplorerState.model.current-path;
-            path_crumbs  : ExplorerState.model.path-crumbs;
-            synode-linked: ExplorerState.model.synode-linked;
+            ExplorerToolbar {
+                has-left     : ExplorerState.model.drawer-open;
+                path_crumbs  : ExplorerState.model.path-crumbs;
+                synode-linked: ExplorerState.model.synode-linked;
+                show-view-switch: ExplorerState.model.media-count > 0;
+                media-view   : root.media-view;
 
-            expand-left()         => {
-                ExplorerState.model.drawer-open = true;
-                root.toggle-drawer();
+                expand-left()         => {
+                    ExplorerState.model.drawer-open = true;
+                    root.toggle-drawer();
+                }
+                breadcrumb-clicked(p) => { root.breadcrumb-clicked(p); }
+                view-selected(v)      => { ExplorerState.model.view = v; }
+                upload                => { root.upload(); }
             }
-            row-selected(row)     => { root.row-selected(row); }
-            row-double-click(row) => { root.row-double-click(row); }
-            breadcrumb-clicked(p) => { root.breadcrumb-clicked(p); }
-            upload                => { root.upload(); }
+
+            if root.media-view : MediaGrid {
+                vertical-stretch: 1;
+                row_data     : ExplorerState.model.synfilelist;
+                synode-linked: ExplorerState.model.synode-linked;
+
+                row-selected(row)     => { root.row-selected(row); }
+                row-double-click(row) => { root.row-double-click(row); }
+            }
+
+            if !root.media-view : FileTable {
+                vertical-stretch: 1;
+                row_data     : ExplorerState.model.synfilelist;
+                current_path : ExplorerState.model.current-path;
+                synode-linked: ExplorerState.model.synode-linked;
+
+                row-selected(row)     => { root.row-selected(row); }
+                row-double-click(row) => { root.row-double-click(row); }
+            }
         }
     }
 }

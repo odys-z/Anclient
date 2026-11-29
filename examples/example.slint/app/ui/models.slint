@@ -51,6 +51,12 @@ export struct UserProfileModel {
 
 export enum SyncingIcon { invisible, pushing, publish, private, /** TODO Synchronized to local synode? */localonly }
 
+/** Set by the host from the file extension; decides the icon in the media view. Docs is the default. */
+export enum FileKind { doc, folder, image, video, audio }
+
+/** Which view the explorer shows. Auto: the media grid if the folder has at least one media file. */
+export enum ExplorerView { auto, media, list }
+
 export struct PathItemData {
     is_folder: bool,
     indent   : [string], // [+, |, T, L, -]
@@ -59,7 +65,8 @@ export struct PathItemData {
     type     : string,
     fullpath : string,
     iselected: bool,
-    syncicon : SyncingIcon
+    syncicon : SyncingIcon,
+    kind     : FileKind,
 }
 
 export struct DesknownPaths {
@@ -80,6 +87,9 @@ export struct ExplorerModel {
     syncing-status: [string],
 
     synfilelist: [PathItemData],
+    /** Number of image, video and audio files in synfilelist, counted by the host. */
+    media-count: int,
+    view: ExplorerView,
 
     // Quick Access drawer
     knowpaths   : DesknownPaths,
@@ -94,14 +104,6 @@ export struct AppModel {
     window_title: string,
     menu_id: string,
     dlg_type: int,
-
     webview_status: string,
-
-    // syncing_status: [string],
-    // current_pth: string,
-    // filelist: [PathItemData],
-    // path_crumbs: [PathItemData], // current_pth segments
-    // synode_linked: bool, // moved into ExplorerModel
-
     enable_vol: bool,
 }

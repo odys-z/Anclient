@@ -22,7 +22,6 @@ export component FileTable {
     property <int> sort-index: -1;
     property <bool> sort-ascending;
 
-    in property <bool> has-left : false;
     in property <bool> synode-linked : false;
 
     in-out property <string> current_path;
@@ -69,25 +68,15 @@ export component FileTable {
         {is_folder: true,  indent: [], fname: "folder", type: "folder",    size: "",  fullpath: "~/x/dir", iselected: false}
     ];
 
-    callback expand-left();
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
-    callback upload();
 
-    /** Fired when a breadcrumb button is clicked; carries that segment's fullpath. */
-    callback breadcrumb-clicked(string);
 
     pure callback filter_sort_model([PathItemData], string, int, bool) -> [PathItemData];
     filter_sort_model(row-data, filter, sort-index, sort-ascending) => { 
         return row-data; 
     }
 
-    /** Breadcrumb segments for current_path, computed and supplied by the host
-     * (see App::on_load_folder in main.cpp) since generic path/string splitting
-     * isn't available in the .slint language itself. fname is the crumb label,
-     * fullpath is what gets passed to load_folder() when the crumb is clicked;
-     * the remaining PathItemData fields are unused here. */
-    in property <[PathItemData]> path_crumbs: [];
 
     function icons(idx: string) -> image {
         if ("d" == idx) {
@@ -113,71 +102,6 @@ export component FileTable {
       vertical-stretch: 1;
 
       VerticalLayout {
-        HorizontalLayout {
-            spacing: 2pt;
-
-            // Re-opens the Quick Access drawer; styled like the drawer's fold button.
-            if !root.has-left: expand-touch := TouchArea {
-                width: 20pt;
-                clicked => { root.expand-left(); }
-                Rectangle {
-                    border-radius: 4px;
-                    background: expand-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
-                    animate background { duration: 120ms; }
-                    Image {
-                        source: @image-url("@surrealism/icons/double-right.svg");
-                        colorize: expand-touch.has-hover ? #7fd7ff : #bbb;
-                        width: 12pt;
-                        height: 12pt;
-                    }
-                }
-            }
-            // Breadcrumb bar: one button per folder in current_path, separated by a chevron.
-            breadcrumb-bar := HorizontalLayout {
-                horizontal-stretch: 1;
-                alignment: start;
-                spacing: 2pt;
-
-                for seg[i] in root.path_crumbs : HorizontalLayout {
-                    spacing: 2pt;
-
-                    crumb-touch := TouchArea {
-                        clicked => { root.breadcrumb_clicked(seg.fullpath); }
-
-                        Rectangle {
-                            background: crumb-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
-                            animate background { duration: 120ms; }
-
-                            Text {
-                                text: seg.fname;
-                                color: crumb-touch.has-hover ? #7fd7ff : #cfefff;
-                                font-weight: 700;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-
-                    if (i < root.path_crumbs.length - 1) : Image {
-                        source: root.icons("|");
-                        width: 10pt;
-                        height: 10pt;
-                    }
-                }
-            }
-
-            Button {
-                // icon: root.synode-linked ? @image-url("imgs/web-online.svg") : @image-url("imgs/web-offline.svg");
-                // show-icon: true;
-                max-width: 30pt;
-                icon: root.synode-linked ? @image-url("imgs/web-online.svg") : @image-url("imgs/web-offline.svg");
-                icon-size: 12pt;
-                enabled: root.synode-linked;
-                text: @tr("Upload");
-                primary: true;
-                clicked => { root.upload(); }
-            }
-        }
-
         // Table Header: scrolls sideways together with the rows.
         Rectangle {
             height: 24pt;

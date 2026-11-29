@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <memory>
 #include <vector>
+#include <filesystem>
+#include <unordered_set>
 #include "app-window.h"
 #include "gen/app_settings.hpp"
 #include "ipcagent_manager.h"
@@ -134,6 +136,30 @@ inline static bool bind_profile(UserProfileModel& p, const anson::DesktopSetting
     p.password_text = s.domain_token;
     p.confirm_password_text = s.domain_token;
     return refresh;
+}
+
+/**
+ * The kind of a file, by its extension, for the icons of the media view.
+ * Only images, videos and audios are media; everything else (svg included) is a doc.
+ */
+inline static FileKind file_kind(const std::filesystem::path& p, bool is_dir) {
+    if (is_dir) return FileKind::Folder;
+
+    std::string ext = p.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+
+    static const std::unordered_set<std::string> images {
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif",
+        ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2" };
+    static const std::unordered_set<std::string> videos {
+        ".mp4", ".m4v", ".mov", ".avi", ".mkv", ".webm", ".3gp", ".mts", ".m2ts", ".wmv", ".flv", ".mpg", ".mpeg" };
+    static const std::unordered_set<std::string> audios {
+        ".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".oga", ".opus", ".wma", ".amr", ".aiff", ".aif" };
+
+    if (images.contains(ext)) return FileKind::Image;
+    if (videos.contains(ext)) return FileKind::Video;
+    if (audios.contains(ext)) return FileKind::Audio;
+    return FileKind::Doc;
 }
 
 inline static void insert_synstatus(slint::ComponentWeakHandle<App> weak_ui, std::string s) {

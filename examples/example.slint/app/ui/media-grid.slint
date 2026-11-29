@@ -1,0 +1,147 @@
+import { ScrollView } from "std-widgets.slint";
+import { PathItemData, SyncingIcon, FileKind } from "models.slint";
+
+/**
+ * The selection box or sync badge in a tile's top-left corner.
+ * - folders: nothing;
+ * - files with a sync state: a badge showing that state, not clickable (as the disabled checkbox in the list);
+ * - other files: a check box, shown when the tile is hovered or selected.
+ */
+component TileMark {
+    in property <PathItemData> item;
+    in property <bool> hovered;
+
+    width: 18px;
+    height: 18px;
+
+    private property <bool> synced: root.item.syncicon != SyncingIcon.invisible;
+
+    // check box
+    if !root.item.is_folder && !root.synced : Rectangle {
+        opacity: root.item.iselected || root.hovered ? 1 : 0;
+        animate opacity { duration: 120ms; }
+        border-radius: 4px;
+        border-width: root.item.iselected ? 0 : 1.5px;
+        border-color: #ddd;
+        background: root.item.iselected ? #0078d7 : rgba(0, 0, 0, 0.45);
+
+        if root.item.iselected : Image {
+            source: @image-url("@surrealism/icons/check-small.svg");
+            colorize: #ffffff;
+            width: 14px;
+            height: 14px;
+        }
+    }
+
+    // sync badge
+    if root.synced : Rectangle {
+        border-radius: 9px;
+        background: rgba(0, 0, 0, 0.55);
+        Image {
+            source: root.item.syncicon == SyncingIcon.publish ? @image-url("imgs/web.svg")
+                  : root.item.syncicon == SyncingIcon.private ? @image-url("imgs/lock.svg")
+                  : root.item.syncicon == SyncingIcon.localonly ? @image-url("imgs/offline.svg")
+                  : @image-url("imgs/refresh.svg");   // pushing
+            colorize: #7fd7ff;
+            width: 12px;
+            height: 12px;
+        }
+    }
+}
+
+/** One tile: a fixed icon per file kind (no previews yet), the name below, the mark on top. */
+component MediaTile {
+    in property <PathItemData> item;
+    in property <length> size;
+
+    callback clicked();
+    callback double-clicked();
+
+    width: root.size;
+    height: root.size;
+
+    private property <bool> selectable: !root.item.is_folder && root.item.syncicon == SyncingIcon.invisible;
+
+    Rectangle {
+        border-radius: 6px;
+        border-width: root.item.iselected ? 1.5px : 0;
+        border-color: #7fd7ff;
+        background: root.item.iselected ? rgba(0, 120, 215, 0.2)
+                  : touch.has-hover ? rgba(255, 255, 255, 0.08) : rgba(255, 255, 255, 0.03);
+        animate background { duration: 120ms; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.selectable || root.item.is_folder ? pointer : default;
+        clicked => { root.clicked(); }
+        double-clicked => { root.double-clicked(); }
+    }
+
+    VerticalLayout {
+        padding: 8px;
+        padding-top: 14px;
+        spacing: 6px;
+
+        Image {
+            vertical-stretch: 1;
+            source: root.item.kind == FileKind.folder ? @image-url("@surrealism/icons/folder-open.svg")
+                  : root.item.kind == FileKind.image  ? @image-url("@surrealism/icons/image-files.svg")
+                  : root.item.kind == FileKind.video  ? @image-url("@surrealism/icons/video-file.svg")
+                  : root.item.kind == FileKind.audio  ? @image-url("@surrealism/icons/audio-file.svg")
+                  : @image-url("@surrealism/icons/file-text.svg");
+            colorize: root.item.kind == FileKind.folder ? #e5ffff
+                    : root.item.kind == FileKind.doc ? #9ab : #7fd7ff;
+            image-fit: contain;
+        }
+
+        Text {
+            text: root.item.fname;
+            color: root.item.iselected ? #ffffff : #e5ffff;
+            font-weight: 700;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    TileMark {
+        x: 6px;
+        y: 6px;
+        item: root.item;
+        hovered: touch.has-hover;
+    }
+}
+
+/**
+ * The media view of a folder: every file as a tile, media or not (no filtering).
+ * Fires the same callbacks as FileTable, so the host handles both views the same way.
+ */
+export component MediaGrid {
+    in property <bool> synode-linked : false;
+    in-out property <[PathItemData]> row_data: [];
+
+    in-out property <length> tile-size: 120px;
+    private property <length> gap: 8px;
+    private property <int> cols: max(1, floor((scroll.visible-width - root.gap) / (root.tile-size + root.gap)));
+
+    callback row-selected(PathItemData);
+    callback row-double-click(PathItemData);
+
+    scroll := ScrollView {
+        content-height: ceil(root.row_data.length / root.cols) * (root.tile-size + root.gap) + root.gap;
+
+        for item[i] in root.row_data : MediaTile {
+            x: root.gap + mod(i, root.cols) * (root.tile-size + root.gap);
+            y: root.gap + floor(i / root.cols) * (root.tile-size + root.gap);
+            size: root.tile-size;
+            item: item;
+
+            clicked => {
+                // Folders and files with a sync state can't be selected (as their disabled check box in the list).
+                if (item.is_folder || item.syncicon != SyncingIcon.invisible) { return; }
+                item.iselected = !item.iselected;
+                root.row-selected(item);
+            }
+            double-clicked => { root.row-double-click(item); }
+        }
+    }
+}

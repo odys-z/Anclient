@@ -101,10 +101,12 @@ int main(int argc, char **argv) {
         fs::path root{std::string(pth)};
         try {
             if (root.has_parent_path() && root != root.root_path()) {
-                PathItemData p { true, {}, "..", "", "", slint::SharedString(root.parent_path().string()) };
+                PathItemData p { true, {}, "..", "", "", slint::SharedString(root.parent_path().string()),
+                                 false, SyncingIcon::Invisible, FileKind::Folder };
                 table_model->push_back(p);
             }
 
+            int media_count = 0;
             fs::directory_iterator syncpage = fs::directory_iterator(root);
             for (const auto& entry : syncpage) {
                 std::string type = entry.is_directory() ? "Folder" : (entry.is_regular_file() ? "File" : "Other");
@@ -116,8 +118,11 @@ int main(int argc, char **argv) {
                     .type{type},
                     .fullpath{entry.path().string()},
                     .iselected = fileselection.find(string{row.fullpath}) != fileselection.end(),
-                    .syncicon = SyncingIcon::Invisible};
+                    .syncicon = SyncingIcon::Invisible,
+                    .kind = file_kind(entry.path(), entry.is_directory())};
 
+                if (row.kind == FileKind::Image || row.kind == FileKind::Video || row.kind == FileKind::Audio)
+                    media_count++;
                 table_model->push_back(row);
             }
 
@@ -156,6 +161,7 @@ int main(int argc, char **argv) {
                 data.synfilelist = table_model;
                 data.current_path = pth;
                 data.path_crumbs = crumbs_model;
+                data.media_count = media_count;
                 ui->global<ExplorerState>().set_model(data);
             }
 

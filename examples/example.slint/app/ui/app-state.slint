@@ -1,4 +1,4 @@
-import { AppModel, UserDialogModel, UserProfileModel, ExplorerModel } from "models.slint";
+import { AppModel, UserDialogModel, UserProfileModel, ExplorerModel, ExplorerView } from "models.slint";
 
 export global IDs {
     out property <string> m_home   : "home";
@@ -77,6 +77,8 @@ export global ExplorerState {
         syncing-status: ["Ready"],
 
         synfilelist: [],
+        media-count: 0,
+        view: ExplorerView.auto,
 
         // Design-time defaults, to be replaced by the host with the platform's known folders.
         knowpaths: {

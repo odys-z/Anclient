@@ -1,0 +1,122 @@
+import { Button } from "std-widgets.slint";
+import { PathItemData, ExplorerView } from "models.slint";
+
+/** A flat icon button of the view switch; styled like the drawer's fold button. */
+component ViewToggle inherits TouchArea {
+    in property <image> icon;
+    in property <bool> active;
+    width: 20pt;
+    Rectangle {
+        border-radius: 4px;
+        background: root.active ? rgba(0, 120, 215, 0.3) : root.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+        animate background { duration: 120ms; }
+        Image {
+            source: root.icon;
+            colorize: root.active || root.has-hover ? #7fd7ff : #bbb;
+            width: 12pt;
+            height: 12pt;
+        }
+    }
+}
+
+/** The explorer's tool bar, shared by the list and the media view (moved from FileTable). */
+export component ExplorerToolbar {
+    in property <bool> has-left : false;
+    in property <bool> synode-linked : false;
+
+    /** Breadcrumb segments for the current path, computed and supplied by the host
+     * (see App::on_load_folder in main.cpp) since generic path/string splitting
+     * isn't available in the .slint language itself. fname is the crumb label,
+     * fullpath is what gets passed to load_folder() when the crumb is clicked;
+     * the remaining PathItemData fields are unused here. */
+    in property <[PathItemData]> path_crumbs: [];
+
+    in property <bool> show-view-switch : false;
+    in property <bool> media-view : false;
+
+    callback expand-left();
+    /** Fired when a breadcrumb button is clicked; carries that segment's fullpath. */
+    callback breadcrumb-clicked(string);
+    callback view-selected(ExplorerView);
+    callback upload();
+
+    HorizontalLayout {
+        spacing: 2pt;
+
+        // Re-opens the Quick Access drawer; styled like the drawer's fold button.
+        if !root.has-left: expand-touch := TouchArea {
+            width: 20pt;
+            clicked => { root.expand-left(); }
+            Rectangle {
+                border-radius: 4px;
+                background: expand-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                animate background { duration: 120ms; }
+                Image {
+                    source: @image-url("@surrealism/icons/double-right.svg");
+                    colorize: expand-touch.has-hover ? #7fd7ff : #bbb;
+                    width: 12pt;
+                    height: 12pt;
+                }
+            }
+        }
+        // Breadcrumb bar: one button per folder in current_path, separated by a chevron.
+        breadcrumb-bar := HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 2pt;
+
+            for seg[i] in root.path_crumbs : HorizontalLayout {
+                spacing: 2pt;
+
+                crumb-touch := TouchArea {
+                    clicked => { root.breadcrumb_clicked(seg.fullpath); }
+
+                    Rectangle {
+                        background: crumb-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                        animate background { duration: 120ms; }
+
+                        Text {
+                            text: seg.fname;
+                            color: crumb-touch.has-hover ? #7fd7ff : #cfefff;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                if (i < root.path_crumbs.length - 1) : Image {
+                    source: @image-url("@surrealism/icons/right.svg");
+                    width: 10pt;
+                    height: 10pt;
+                }
+            }
+        }
+
+        // View switch, only when the folder has media files.
+        if root.show-view-switch : HorizontalLayout {
+            spacing: 2pt;
+            ViewToggle {
+                icon: @image-url("@surrealism/icons/view-grid-card.svg");
+                active: root.media-view;
+                clicked => { root.view-selected(ExplorerView.media); }
+            }
+            ViewToggle {
+                icon: @image-url("@surrealism/icons/view-list.svg");
+                active: !root.media-view;
+                clicked => { root.view-selected(ExplorerView.list); }
+            }
+        }
+
+        Button {
+            // icon: root.synode-linked ? @image-url("imgs/web-online.svg") : @image-url("imgs/web-offline.svg");
+            // show-icon: true;
+            max-width: 30pt;
+            icon: root.synode-linked ? @image-url("imgs/web-online.svg") : @image-url("imgs/web-offline.svg");
+            icon-size: 12pt;
+            enabled: root.synode-linked;
+            text: @tr("Upload");
+            primary: true;
+            clicked => { root.upload(); }
+        }
+    }
+}
