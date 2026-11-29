@@ -14,6 +14,7 @@ export component FileTable {
 
     in-out property <string> current_path;
 
+    /** Static rows for desgin. */
     in-out property <[PathItemData]> row_data: [
         {is_folder: false, indent: [], fname: "test",   type: "test-type", size: "0", fullpath: "~/x/y.z", iselected: false, syncicon: SyncingIcon.pushing},
         {is_folder: true,  indent: [], fname: "folder", type: "folder",    size: "",  fullpath: "~/x/dir", iselected: false}
