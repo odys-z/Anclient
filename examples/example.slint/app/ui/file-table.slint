@@ -73,6 +73,8 @@ export component FileTable {
 
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
+    /** "Add to Favorites" chosen in a folder's context menu */
+    callback add-favorite(PathItemData);
     /** A row was clicked: show it in the viewer. See MediaGrid.item-clicked(). */
     callback item-clicked(PathItemData, /* index */ int, /* extend */ bool);
     /** fullpath of the file shown in the viewer, highlighted */
@@ -175,6 +177,16 @@ export component FileTable {
                     Rectangle {
                         background: parent.has-hover ? rgba(0.2, 0.2, 0.2, 0.08) : transparent;
                         animate background { duration: 150ms; }
+                    }
+                }
+
+                // right click on a folder; left clicks still reach the TouchArea below
+                if row.is_folder : ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Add to Favorites");
+                            activated => { root.add-favorite(row); }
+                        }
                     }
                 }
 

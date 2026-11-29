@@ -6,6 +6,109 @@ import { ExplorerToolbar } from "explorer-toolbar.slint";
 import { MediaViewer } from "media-viewer.slint";
 import { ExplorerState } from "app-state.slint";
 
+/** An entry of the Quick Access drawer: a folder, highlighted when it is the current one. */
+component DrawerEntry inherits Rectangle {
+    in property <PathItemData> item;
+    in property <string> current-path;
+    in property <image> icon: @image-url("@surrealism/icons/folder-open.svg");
+    /** Left indent, for the entries of a group (Favorites, History) */
+    in property <length> indent: 0;
+    callback clicked();
+
+    property <bool> selected: (root.item.fullpath != "" && root.item.fullpath == root.current-path) || root.item.iselected;
+    property <bool> usable: root.item.fullpath != "";
+
+    height: 24pt;
+    border-radius: 4px;
+    background: selected ? rgba(0, 120, 215, 0.2)
+              : entry-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+    animate background { duration: 120ms; }
+
+    // accent bar of the selected entry
+    if selected : Rectangle {
+        x: root.indent;
+        width: 3px;
+        height: parent.height - 8px;
+        border-radius: 1.5px;
+        background: #7fd7ff;
+    }
+
+    entry-touch := TouchArea {
+        enabled: usable;
+        mouse-cursor: usable ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px + root.indent;
+        padding-right: 6px;
+        spacing: 6px;
+
+        Image {
+            source: root.icon;
+            colorize: !usable ? #555 : selected || entry-touch.has-hover ? #7fd7ff : #9ab;
+            width: 12pt;
+            height: 12pt;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.item.fname;
+            color: !usable ? #666 : selected ? #ffffff : #e5ffff;
+            font-weight: selected ? 700 : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+    }
+}
+
+/** The header of a group of the drawer (Favorites, History): click to fold or unfold it. */
+component DrawerGroup inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> open;
+    callback clicked();
+
+    height: 24pt;
+    border-radius: 4px;
+    background: group-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+    animate background { duration: 120ms; }
+
+    group-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 6px;
+        spacing: 4px;
+
+        Image {
+            source: root.open ? @image-url("@surrealism/icons/down.svg") : @image-url("@surrealism/icons/right.svg");
+            colorize: #bbb;
+            width: 12pt;
+            height: 12pt;
+            y: (parent.height - self.height) / 2;
+        }
+        Image {
+            source: root.icon;
+            colorize: group-touch.has-hover ? #7fd7ff : #9ab;
+            width: 11pt;
+            height: 11pt;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.text;
+            color: #bbb;
+            font-weight: 700;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+    }
+}
+
 export component FileExplorer inherits Rectangle {
     // All data are in ExplorerState.model; the callbacks go to the host.
 
@@ -20,6 +123,8 @@ export component FileExplorer inherits Rectangle {
     callback view-file(PathItemData);
     /** Shift-click: mark the selectable files of rows from..to (either order), added to the marks. */
     callback select-range(int, int);
+    /** "Add to Favorites" chosen on a folder: the host appends it to the favorites. */
+    callback add-favorite(/* fullpath */ string);
 
     private property <DesknownPaths> knowpaths: ExplorerState.model.knowpaths;
     private property <string> current-path: ExplorerState.model.current-path;
@@ -68,6 +173,17 @@ export component FileExplorer inherits Rectangle {
         ExplorerState.model.viewer-open = true;
         root.view-file(row);
     }
+
+    /** Icons of the known folders, in the order of effective-drawer-items. */
+    private property <[image]> known-icons: [
+        @image-url("@surrealism/icons/home.svg"),
+        @image-url("@surrealism/icons/computer.svg"),
+        @image-url("@surrealism/icons/doc-detail.svg"),
+        @image-url("@surrealism/icons/download.svg"),
+        @image-url("@surrealism/icons/picture.svg"),
+        @image-url("@surrealism/icons/music.svg"),
+        @image-url("@surrealism/icons/video.svg"),
+    ];
 
     private property <[PathItemData]> effective-drawer-items:
         ExplorerState.model.drawer-items.length > 0 ? ExplorerState.model.drawer-items : [
@@ -161,56 +277,52 @@ export component FileExplorer inherits Rectangle {
                         alignment: start;
                         spacing: 2px;
 
-                        for item in root.effective-drawer-items : Rectangle {
-                            property <bool> selected: (item.fullpath != "" && item.fullpath == ExplorerState.model.current-path) || item.iselected;
-                            property <bool> usable: item.fullpath != "";
+                        for item[i] in root.effective-drawer-items : DrawerEntry {
+                            item: item;
+                            // host-supplied drawer-items keep the folder icon
+                            icon: ExplorerState.model.drawer-items.length > 0
+                                ? @image-url("@surrealism/icons/folder-open.svg") : root.known-icons[i];
+                            current-path: ExplorerState.model.current-path;
+                            // The highlight follows current-path, which the host sets once the folder
+                            // is loaded: a folder that can't be loaded leaves it where it was.
+                            clicked => { root.known-path-selected(item.fullpath); }
+                        }
 
-                            height: 24pt;
-                            border-radius: 4px;
-                            background: selected ? rgba(0, 120, 215, 0.2)
-                                      : entry-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
-                            animate background { duration: 120ms; }
-
-                            // accent bar of the selected entry
-                            if selected : Rectangle {
-                                x: 0;
-                                width: 3px;
-                                height: parent.height - 8px;
-                                border-radius: 1.5px;
-                                background: #7fd7ff;
+                        // favorites: added with a right click on a folder
+                        DrawerGroup {
+                            text: @tr("Favorites");
+                            icon: @image-url("@surrealism/icons/star.svg");
+                            open: ExplorerState.model.favorites-open;
+                            clicked => { ExplorerState.model.favorites-open = !ExplorerState.model.favorites-open; }
+                        }
+                        if ExplorerState.model.favorites-open && ExplorerState.model.favorites.length == 0 : HorizontalLayout {
+                            padding-left: 26px;   // under the entries' indent
+                            Text {
+                                text: @tr("Right-click a folder to add it.");
+                                color: #777;
+                                font-size: 11px;
+                                wrap: word-wrap;
                             }
+                        }
+                        for item in ExplorerState.model.favorites-open ? ExplorerState.model.favorites : [] : DrawerEntry {
+                            item: item;
+                            indent: 16px;
+                            current-path: ExplorerState.model.current-path;
+                            clicked => { root.known-path-selected(item.fullpath); }
+                        }
 
-                            entry-touch := TouchArea {
-                                enabled: usable;
-                                mouse-cursor: usable ? pointer : default;
-                                clicked => {
-                                    // The highlight follows current-path, which the host sets once the folder
-                                    // is loaded: a folder that can't be loaded leaves it where it was.
-                                    root.known-path-selected(item.fullpath);
-                                }
-                            }
-
-                            HorizontalLayout {
-                                padding-left: 10px;
-                                padding-right: 6px;
-                                spacing: 6px;
-
-                                Image {
-                                    source: @image-url("@surrealism/icons/folder-open.svg");
-                                    colorize: !usable ? #555 : selected || entry-touch.has-hover ? #7fd7ff : #9ab;
-                                    width: 12pt;
-                                    height: 12pt;
-                                    y: (parent.height - self.height) / 2;
-                                }
-                                Text {
-                                    text: item.fname;
-                                    color: !usable ? #666 : selected ? #ffffff : #e5ffff;
-                                    font-weight: selected ? 700 : 400;
-                                    vertical-alignment: center;
-                                    horizontal-stretch: 1;
-                                    overflow: elide;
-                                }
-                            }
+                        // the last opened folders
+                        DrawerGroup {
+                            text: @tr("History");
+                            icon: @image-url("@surrealism/icons/history.svg");
+                            open: ExplorerState.model.history-open;
+                            clicked => { ExplorerState.model.history-open = !ExplorerState.model.history-open; }
+                        }
+                        for item in ExplorerState.model.history-open ? ExplorerState.model.history : [] : DrawerEntry {
+                            item: item;
+                            indent: 16px;
+                            current-path: ExplorerState.model.current-path;
+                            clicked => { root.known-path-selected(item.fullpath); }
                         }
                     }
                 }
@@ -253,6 +365,7 @@ export component FileExplorer inherits Rectangle {
                     item-clicked(row, i, extend) => { root.clicked(row, i, extend); }
                     row-selected(row)     => { root.row-selected(row); }
                     row-double-click(row) => { root.row-double-click(row); }
+                    add-favorite(row)     => { root.add-favorite(row.fullpath); }
                 }
 
                 if !root.media-view : FileTable {
@@ -265,6 +378,7 @@ export component FileExplorer inherits Rectangle {
                     item-clicked(row, i, extend) => { root.clicked(row, i, extend); }
                     row-selected(row)     => { root.row-selected(row); }
                     row-double-click(row) => { root.row-double-click(row); }
+                    add-favorite(row)     => { root.add-favorite(row.fullpath); }
                 }
 
                 // divider: drag to resize the viewer

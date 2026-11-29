@@ -15,6 +15,7 @@ add_executable(${PROJECT_NAME}
     src/knownpath.h
     src/knownpath.cpp
     src/knownpath_win32.cpp
+    src/folder_lists.h
     src/slingleton.cpp
     src/slingleton.h
     src/ipcagent_manager.h

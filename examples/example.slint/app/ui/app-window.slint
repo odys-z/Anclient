@@ -55,6 +55,8 @@ export component App inherits Window {
   callback open_external(string);
   /** Shift-click in the explorer: mark the selectable files of rows from..to (either order), via select_file(). */
   callback select_range(int, int);
+  /** A folder to add to the favorites of the explorer's drawer (ExplorerState.favorites). */
+  callback add_favorite(string);
 
   // edge-health
   callback echows(string);
@@ -167,6 +169,7 @@ export component App inherits Window {
 
             view-file(row) => { root.view_file(row); }
             select-range(from, to) => { root.select_range(from, to); }
+            add-favorite(path) => { root.add_favorite(path); }
 
             breadcrumb-clicked(pth) => { root.load_folder(pth); }
 

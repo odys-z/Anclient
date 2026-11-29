@@ -6,6 +6,10 @@
 
 #include <io/odysz/anson.h>
 
+#include "app-window.h"
+#include "folder_lists.h"
+#include "thumbnailer.h"
+
 namespace anson {
 
 namespace fs = std::filesystem;
@@ -116,5 +120,70 @@ DesknownPaths collect_known_paths(bool require_exists) {
     return out;
 }
 #endif
+
+// The Quick Access drawer
+
+namespace {
+
+FolderList& favorites() {
+    static const fs::path dir = default_preview_dir();
+    static FolderList list(dir.empty() ? fs::path{} : dir / "favorites");
+    return list;
+}
+
+FolderList& history() {
+    static const fs::path dir = default_preview_dir();
+    static FolderList list(dir.empty() ? fs::path{} : dir / "history", 20);
+    return list;
+}
+
+std::shared_ptr<slint::VectorModel<PathItemData>> rows_of(const FolderList& list) {
+    auto rows = std::make_shared<slint::VectorModel<PathItemData>>();
+    for (const auto& p : list.items()) {
+        std::string label = fs::path(p).filename().string();
+        if (label.empty()) label = p;   // a drive or root
+        rows->push_back(PathItemData {
+            .is_folder = true,
+            .indent = {},
+            .fname{label},
+            .size = "",
+            .type = "Folder",
+            .fullpath{p},
+            .iselected = false,
+            .syncicon = SyncingIcon::Invisible,
+            .kind = FileKind::Folder});
+    }
+    return rows;
+}
+
+} // namespace
+
+void load_quick_access(ExplorerModel& explorer) {
+    // A folder that doesn't exist stays empty, which greys its entry out.
+    const auto kp = collect_known_paths(true);
+    auto& k = explorer.knowpaths;   // the Slint struct of DesknownPaths
+    k.home             = kp.home;
+    k.desktop_settings = kp.desktop_settings;
+    k.desktop          = kp.desktop;
+    k.documents        = kp.documents;
+    k.download         = kp.download;
+    k.pictures         = kp.pictures;
+    k.music            = kp.music;
+    k.video            = kp.video;
+
+    explorer.favorites = rows_of(favorites());
+    explorer.history   = rows_of(history());
+}
+
+bool add_favorite(ExplorerModel& explorer, const std::string& path) {
+    if (!favorites().add(path)) return false;
+    explorer.favorites = rows_of(favorites());
+    return true;
+}
+
+void add_history(ExplorerModel& explorer, const std::string& path) {
+    history().push_front(path);
+    explorer.history = rows_of(history());
+}
 
 } // namespace anson

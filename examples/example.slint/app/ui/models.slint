@@ -107,6 +107,11 @@ export struct ExplorerModel {
 
     // Quick Access drawer
     knowpaths   : DesknownPaths,
+    /** Favorite folders and recently opened folders (at most 20), kept by the host; fname: folder name. */
+    favorites      : [PathItemData],
+    history        : [PathItemData],
+    favorites-open : bool,
+    history-open   : bool,
     /** If not empty, shown in the drawer instead of the entries built from knowpaths. */
     drawer-items: [PathItemData],
 

@@ -67,6 +67,8 @@ component MediaTile {
     callback clicked(/* extend */ bool);
     callback double-clicked();
     callback toggled();
+    /** "Add to Favorites" chosen in a folder's context menu */
+    callback add-favorite();
 
     private property <bool> shift-down;
 
@@ -94,6 +96,16 @@ component MediaTile {
         }
         clicked => { root.clicked(root.shift-down); }
         double-clicked => { root.double-clicked(); }
+    }
+
+    // right click on a folder; left clicks still reach the TouchArea below
+    if root.item.is_folder : ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Add to Favorites");
+                activated => { root.add-favorite(); }
+            }
+        }
     }
 
     VerticalLayout {
@@ -161,6 +173,8 @@ export component MediaGrid {
 
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
+    /** "Add to Favorites" chosen in a folder's context menu */
+    callback add-favorite(PathItemData);
     /**
      * A tile was clicked: show it in the viewer. index: its row; extend: Shift-click, whose range
      * (from the last click to index) the host marks, as Slint can't loop over the rows.
@@ -192,6 +206,7 @@ export component MediaGrid {
                 root.row-selected(item);
             }
             double-clicked => { root.row-double-click(item); }
+            add-favorite => { root.add-favorite(item); }
         }
     }
 }
