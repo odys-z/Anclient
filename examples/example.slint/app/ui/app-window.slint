@@ -2,7 +2,7 @@ import { SMenu, SCard, SHeader, SIcon, SButton, SPopup, STag } from "@surrealism
 import { UseIcons } from "@surrealism/use/index.slint";
 import { StandardButton } from "std-widgets.slint";
 
-import { PathItemData } from "models.slint";
+import { PathItemData, FileKind } from "models.slint";
 // import { TableViewPage } from "./table_view_page.slint";
 import { CustomTableViewPage } from "./custom-table.slint";
 import { HomeForm } from "home.slint";
@@ -19,16 +19,14 @@ export component App inherits Window {
   default-font-family: "Microsoft YaHei UI";
   // Resizable and maximizable: the window opens at its preferred size.
   // (A fixed width/height would keep the content at 1024 x 600 in a maximized window.)
-  preferred-width:  1024px;
-  preferred-height: 600px;
-  min-width: 600px;
-  min-height: 400px;
+  preferred-width:  1280px;
+  preferred-height: 920px;
+  min-width: 800px;
+  min-height: 600px;
 
   title: AppState.model.window_title;
   icon: @image-url("../res/album.png");
 
-  // Pure UI-computed outputs (window geometry read by the host) —
-  // not part of AppState since the host only ever reads these, never sets them.
   out property <length> web_x;
   out property <length> web_y;
   out property <length> web_width;
@@ -49,6 +47,12 @@ export component App inherits Window {
   callback update_syncflags();
   callback select_file(PathItemData, bool);
   callback upload_files();
+  /** A file is shown in the explorer's viewer: load its picture into ExplorerState.view-image (images). */
+  callback view_file(PathItemData);
+  /** Opens a file with the system's default application, e.g. a video in the default player. */
+  callback open_external(string);
+  /** Shift-click in the explorer: mark the selectable files of rows from..to (either order), via select_file(). */
+  callback select_range(int, int);
 
   // edge-health
   callback echows(string);
@@ -155,7 +159,11 @@ export component App inherits Window {
 
             row-double-click(row) => {
               if (row.is-folder) { root.load_folder(row.fullpath); }
+              else if (row.kind == FileKind.video) { root.open_external(row.fullpath); }
             }
+
+            view-file(row) => { root.view_file(row); }
+            select-range(from, to) => { root.select_range(from, to); }
 
             breadcrumb-clicked(pth) => { root.load_folder(pth); }
 

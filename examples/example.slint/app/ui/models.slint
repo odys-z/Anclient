@@ -93,6 +93,15 @@ export struct ExplorerModel {
     media-count: int,
     view: ExplorerView,
 
+    // Viewer panel, right of the list or the grid
+    viewer-open : bool,
+    /** The file shown in the viewer: a copy of its row, for name, kind, size and the preview placeholder. */
+    viewing     : PathItemData,
+    /** The full picture of `viewing`, set by the host; empty until loaded. */
+    view-image  : image,
+    /** Set by the host when the picture can't be shown. */
+    view-status : string,
+
     // Quick Access drawer
     knowpaths   : DesknownPaths,
     /** If not empty, shown in the drawer instead of the entries built from knowpaths. */

@@ -103,6 +103,42 @@ ThumbImage scale_square(const std::uint8_t* src, std::uint32_t stride, std::uint
     return out;
 }
 
+/** Area-averaging (box filter) downscale of an RGBA8 image, keeping its alpha. */
+ViewImage downscale_rgba(const std::uint8_t* src, std::uint32_t sw, std::uint32_t sh,
+                         std::uint32_t dw, std::uint32_t dh) {
+    ViewImage out{dw, dh, std::vector<std::uint8_t>(std::size_t{dw} * dh * 4)};
+    const double fx = double(sw) / dw, fy = double(sh) / dh;
+
+    for (std::uint32_t y = 0; y < dh; ++y) {
+        const auto y0 = std::min(sh - 1, static_cast<std::uint32_t>(y * fy));
+        const auto y1 = std::max(y0 + 1, std::min(sh, static_cast<std::uint32_t>(std::ceil((y + 1) * fy))));
+        for (std::uint32_t x = 0; x < dw; ++x) {
+            const auto x0 = std::min(sw - 1, static_cast<std::uint32_t>(x * fx));
+            const auto x1 = std::max(x0 + 1, std::min(sw, static_cast<std::uint32_t>(std::ceil((x + 1) * fx))));
+
+            std::uint64_t sum[4] = {0, 0, 0, 0};
+            for (std::uint32_t sy = y0; sy < y1; ++sy) {
+                const std::uint8_t* p = src + (std::size_t{sy} * sw + x0) * 4;
+                for (std::uint32_t sx = x0; sx < x1; ++sx, p += 4) {
+                    sum[0] += std::uint64_t{p[0]} * p[3];
+                    sum[1] += std::uint64_t{p[1]} * p[3];
+                    sum[2] += std::uint64_t{p[2]} * p[3];
+                    sum[3] += p[3];
+                }
+            }
+            const std::uint64_t n = std::uint64_t{y1 - y0} * (x1 - x0);
+            std::uint8_t* q = out.rgba.data() + (std::size_t{y} * dw + x) * 4;
+            if (sum[3] > 0) {
+                q[0] = static_cast<std::uint8_t>(sum[0] / sum[3]);
+                q[1] = static_cast<std::uint8_t>(sum[1] / sum[3]);
+                q[2] = static_cast<std::uint8_t>(sum[2] / sum[3]);
+            }
+            q[3] = static_cast<std::uint8_t>(sum[3] / n);
+        }
+    }
+    return out;
+}
+
 /** Creates the disk cache folder if missing: readable by its owner only, and hidden on Windows. */
 bool prepare_dir(const fs::path& dir) {
     std::error_code ec;
@@ -326,4 +362,67 @@ void Thumbnailer::disk_put(const std::string& key, const ThumbImage& image) {
     std::error_code ec;
     fs::rename(tmp, disk_dir / key, ec);
     if (ec) fs::remove(tmp, ec);
+}
+
+// ---------------------------------------------------------------------------------------------
+
+std::optional<ViewImage> load_view_image(const fs::path& file, std::uint32_t max_side) {
+    const auto bytes = read_file(file, max_file_bytes);
+    if (!bytes) return std::nullopt;
+
+    const auto* data = bytes->data();
+    const int len = static_cast<int>(bytes->size());
+
+    int w = 0, h = 0, comp = 0;
+    if (!stbi_info_from_memory(data, len, &w, &h, &comp) || w <= 0 || h <= 0
+        || std::uint64_t(w) * std::uint64_t(h) > max_pixels)
+        return std::nullopt;
+
+    std::unique_ptr<stbi_uc, void (*)(void*)> pixels(
+        stbi_load_from_memory(data, len, &w, &h, &comp, 4), stbi_image_free);
+    if (!pixels) return std::nullopt;
+
+    const auto sw = static_cast<std::uint32_t>(w), sh = static_cast<std::uint32_t>(h);
+    const double scale = std::min(1.0, double(max_side) / std::max(sw, sh));
+    const auto dw = std::max<std::uint32_t>(1, static_cast<std::uint32_t>(std::lround(sw * scale)));
+    const auto dh = std::max<std::uint32_t>(1, static_cast<std::uint32_t>(std::lround(sh * scale)));
+
+    if (dw == sw && dh == sh)
+        return ViewImage{sw, sh, std::vector<std::uint8_t>(pixels.get(), pixels.get() + std::size_t{sw} * sh * 4)};
+    return downscale_rgba(pixels.get(), sw, sh, dw, dh);
+}
+
+ViewerLoader::ViewerLoader(Deliver deliver, std::uint32_t max_side)
+    : deliver(std::move(deliver)), max_side(max_side),
+      worker([this](std::stop_token stop) { run(stop); }) {}
+
+void ViewerLoader::request(std::string fullpath) {
+    {
+        std::lock_guard lock(mtx);
+        pending = std::move(fullpath);
+    }
+    cv.notify_one();
+}
+
+void ViewerLoader::run(std::stop_token stop) {
+    while (!stop.stop_requested()) {
+        std::string path;
+        {
+            std::unique_lock lock(mtx);
+            if (!cv.wait(lock, stop, [this] { return pending.has_value(); }))
+                return;  // stop requested
+            path = std::move(*pending);
+            pending.reset();
+        }
+
+        auto image = load_view_image(fs::path{path}, max_side);
+        if (stop.stop_requested()) return;
+        {
+            // a newer request is waiting: this picture is no longer wanted
+            std::lock_guard lock(mtx);
+            if (pending) continue;
+        }
+        deliver(Delivery{std::move(path),
+                         image ? std::make_shared<const ViewImage>(std::move(*image)) : nullptr});
+    }
 }

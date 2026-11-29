@@ -5,11 +5,13 @@ import { PathItemData, SyncingIcon, FileKind } from "models.slint";
  * The selection box or sync badge in a tile's top-left corner.
  * - folders: nothing;
  * - files with a sync state: a badge showing that state, not clickable (as the disabled checkbox in the list);
- * - other files: a check box, shown when the tile is hovered or selected.
+ * - other files: a check box, shown when the tile is hovered or selected; clicking it toggles the selection.
  */
 component TileMark {
     in property <PathItemData> item;
     in property <bool> hovered;
+
+    callback toggled();
 
     width: 18px;
     height: 18px;
@@ -31,6 +33,11 @@ component TileMark {
             width: 14px;
             height: 14px;
         }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggled(); }
+        }
     }
 
     // sync badge
@@ -49,13 +56,19 @@ component TileMark {
     }
 }
 
-/** One tile: a fixed icon per file kind (no previews yet), the name below, the mark on top. */
+/** One tile: the preview (or an icon per file kind), the name below, the mark on top. */
 component MediaTile {
     in property <PathItemData> item;
     in property <length> size;
+    /** The file is shown in the viewer. */
+    in property <bool> current;
 
-    callback clicked();
+    /** extend: Shift was held (select a range) */
+    callback clicked(/* extend */ bool);
     callback double-clicked();
+    callback toggled();
+
+    private property <bool> shift-down;
 
     width: root.size;
     height: root.size;
@@ -64,7 +77,7 @@ component MediaTile {
 
     Rectangle {
         border-radius: 6px;
-        border-width: root.item.iselected ? 1.5px : 0;
+        border-width: root.current ? 2px : 0;
         border-color: #7fd7ff;
         background: root.item.iselected ? rgba(0, 120, 215, 0.2)
                   : touch.has-hover ? rgba(255, 255, 255, 0.08) : rgba(255, 255, 255, 0.03);
@@ -72,8 +85,14 @@ component MediaTile {
     }
 
     touch := TouchArea {
-        mouse-cursor: root.selectable || root.item.is_folder ? pointer : default;
-        clicked => { root.clicked(); }
+        mouse-cursor: pointer;
+        // clicked() doesn't tell the modifiers: keep them from the press
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                root.shift-down = e.modifiers.shift;
+            }
+        }
+        clicked => { root.clicked(root.shift-down); }
         double-clicked => { root.double-clicked(); }
     }
 
@@ -122,6 +141,7 @@ component MediaTile {
         y: 6px;
         item: root.item;
         hovered: touch.has-hover;
+        toggled => { root.toggled(); }
     }
 }
 
@@ -132,6 +152,8 @@ component MediaTile {
 export component MediaGrid {
     in property <bool> synode-linked : false;
     in-out property <[PathItemData]> row_data: [];
+    /** fullpath of the file shown in the viewer, outlined */
+    in property <string> viewing-path;
 
     in-out property <length> tile-size: 120px;
     private property <length> gap: 8px;
@@ -139,6 +161,11 @@ export component MediaGrid {
 
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
+    /**
+     * A tile was clicked: show it in the viewer. index: its row; extend: Shift-click, whose range
+     * (from the last click to index) the host marks, as Slint can't loop over the rows.
+     */
+    callback item-clicked(PathItemData, /* index */ int, /* extend */ bool);
 
     scroll := ScrollView {
         content-height: ceil(root.row_data.length / root.cols) * (root.tile-size + root.gap) + root.gap;
@@ -148,8 +175,17 @@ export component MediaGrid {
             y: root.gap + floor(i / root.cols) * (root.tile-size + root.gap);
             size: root.tile-size;
             item: item;
+            current: item.fullpath != "" && item.fullpath == root.viewing-path;
 
-            clicked => {
+            // Click: toggle the mark and show the file. Shift-click: mark the range.
+            clicked(extend) => {
+                if (!extend && !item.is_folder && item.syncicon == SyncingIcon.invisible) {
+                    item.iselected = !item.iselected;
+                    root.row-selected(item);
+                }
+                root.item-clicked(item, i, extend);
+            }
+            toggled => {
                 // Folders and files with a sync state can't be selected (as their disabled check box in the list).
                 if (item.is_folder || item.syncicon != SyncingIcon.invisible) { return; }
                 item.iselected = !item.iselected;

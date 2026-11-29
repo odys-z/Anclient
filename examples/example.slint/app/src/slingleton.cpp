@@ -35,6 +35,26 @@ void Slingleton::setup_thumbnailer() {
     });
 }
 
+void Slingleton::setup_viewer() {
+    // Shown only if the viewer still shows that file: the user may have clicked another one meanwhile.
+    viewer = std::make_unique<ViewerLoader>([appwin = window_weak](ViewerLoader::Delivery d) {
+        slint::invoke_from_event_loop([appwin, d = std::move(d)]() {
+            if (auto app = appwin.lock()) {
+                auto model = (*app)->global<ExplorerState>().get_model();
+                if (std::string_view(model.viewing.fullpath) != d.fullpath) return;
+
+                if (d.image)
+                    model.view_image = slint::Image(slint::SharedPixelBuffer<slint::Rgba8Pixel>(
+                        d.image->width, d.image->height,
+                        reinterpret_cast<const slint::Rgba8Pixel*>(d.image->rgba.data())));
+                else
+                    model.view_status = "This picture can't be displayed.";
+                (*app)->global<ExplorerState>().set_model(model);
+            }
+        });
+    });
+}
+
 bool Slingleton::load_settings(const string& settings_json, const JsonOpt& opts) {
     try {
         Anson::from_file(settings_json, appsettings, &opts);

@@ -21,7 +21,8 @@
 #include "ipcagent_manager.h"
 #include "helper.h"
 
-class Thumbnailer;  // thumbnailer.h
+class Thumbnailer;   // thumbnailer.h
+class ViewerLoader;  // thumbnailer.h
 
 namespace anson {
 
@@ -58,6 +59,9 @@ namespace anson {
      */
     std::unique_ptr<Thumbnailer> thumbnailer;
 
+    /** Loads the picture of the explorer's viewer (see thumbnailer.h); reset() in main() as thumbnailer. */
+    std::unique_ptr<ViewerLoader> viewer;
+
     string volume_path;
     connect_state constates;
 
@@ -77,6 +81,7 @@ namespace anson {
         instance = new Slingleton();
         instance->window_weak = appwin;
         instance->setup_thumbnailer();
+        instance->setup_viewer();
         register_jserv(&opts);
         register_semantier(&opts, "ast");
         register_doctier(&opts, "ast");
@@ -153,6 +158,9 @@ namespace anson {
 
     /** Starts the preview worker, which delivers to the window of window_weak. */
     void setup_thumbnailer();
+
+    /** Starts the viewer's picture loader, which delivers to ExplorerState.view_image of window_weak. */
+    void setup_viewer();
 
     void query_orgdoms(const string & orgid) {
       slint::invoke_from_event_loop([this]() {

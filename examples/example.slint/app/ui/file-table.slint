@@ -70,6 +70,10 @@ export component FileTable {
 
     callback row-selected(PathItemData);
     callback row-double-click(PathItemData);
+    /** A row was clicked: show it in the viewer. See MediaGrid.item-clicked(). */
+    callback item-clicked(PathItemData, /* index */ int, /* extend */ bool);
+    /** fullpath of the file shown in the viewer, highlighted */
+    in property <string> viewing-path;
 
 
     pure callback filter_sort_model([PathItemData], string, int, bool) -> [PathItemData];
@@ -143,15 +147,25 @@ export component FileTable {
 
           VerticalLayout {
             width: rows-view.content-width;
-            for row in root.row_data : Rectangle {
-                background: row.iselected ? rgba(0, 120, 215, 0.2) : rgba(0, 0, 0, 0.02);
+            for row[i] in root.row_data : Rectangle {
+                private property <bool> shift-down;
+                background: row.iselected ? rgba(0, 120, 215, 0.2)
+                          : row.fullpath != "" && row.fullpath == root.viewing-path ? rgba(127, 215, 255, 0.10)
+                          : rgba(0, 0, 0, 0.02);
                 height: 24pt;
                 touchbox := TouchArea {
+                    // toggle / mark the range.
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                            shift-down = e.modifiers.shift;
+                        }
+                    }
                     clicked => {
-                        debug("TouchArea.cliced()");
-                        row.iselected = !row.iselected;
-                        chkbox.actived = row.iselected;
-                        root.row_selected(row);
+                        if (!shift-down && !row.is_folder && row.syncicon == SyncingIcon.invisible) {
+                            row.iselected = !row.iselected;
+                            root.row_selected(row);
+                        }
+                        root.item-clicked(row, i, shift-down);
                     }
                     double-clicked => { root.row_double_click(row); }
                     
@@ -179,26 +193,11 @@ export component FileTable {
                             disabled: row.is_folder || row.syncicon != SyncingIcon.invisible;
                             height: 22pt; width: 22pt;
                             clicked(text, value, actived) => {
-                                touchbox.clicked();
+                                row.iselected = actived;
+                                root.row_selected(row);
                             }
                         }
 
-                        /**
-                            Claude can only optimize like this:
-                            for icon-name in [
-                                row.syncicon == SyncingIcon.pushing ? "rotat" : "",
-                                row.syncicon == SyncingIcon.publish ? "album" : "",
-                                row.syncicon == SyncingIcon.private ? "prv" : "",
-                                row.syncicon == SyncingIcon.localonly ? "locked" : "",
-                                row.is-folder ? "d" : "",
-                                (!row.is-folder && row.syncicon == SyncingIcon.invisible) ? "e" : "",
-                            ] : Image {
-                                visible: icon-name != "";
-                                source: root.icons(icon-name);
-                                width: 14pt;
-                                height: 14pt;
-                            }
-                         */
                         if (row.syncicon == SyncingIcon.pushing) : Image {
                             source: root.icons("rotat");
                             width: 14pt; height: 14pt;

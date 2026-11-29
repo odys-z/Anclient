@@ -139,3 +139,58 @@ private:
     // Last member: started after, and stopped and joined before, everything above.
     std::jthread worker;
 };
+
+// ---------------------------------------------------------------------------------------------
+// The explorer's viewer panel: the full picture of the clicked image.
+
+/** A picture for the viewer: RGBA8 pixels (not premultiplied), rows packed without padding. */
+struct ViewImage {
+    std::uint32_t width  = 0;
+    std::uint32_t height = 0;
+    std::vector<std::uint8_t> rgba;
+};
+
+/**
+ * Loads an image file for the viewer, scaled down (box filter) so that neither side exceeds max_side;
+ * smaller images are kept as they are. Same formats and limits as make_thumbnail(); not cached.
+ */
+std::optional<ViewImage> load_view_image(const std::filesystem::path& file, std::uint32_t max_side);
+
+/**
+ * Loads the viewer's picture in a worker thread. Only the latest request counts: a request replaces
+ * the pending one, so clicking through a folder never queues up pictures.
+ */
+class ViewerLoader {
+public:
+    struct Delivery {
+        std::string fullpath;
+        std::shared_ptr<const ViewImage> image;   // null: the file can't be shown
+    };
+
+    /** Called in the worker thread. */
+    using Deliver = std::function<void(Delivery)>;
+
+    explicit ViewerLoader(Deliver deliver, std::uint32_t max_side = 2560);
+
+    ViewerLoader(const ViewerLoader&) = delete;
+    ViewerLoader& operator=(const ViewerLoader&) = delete;
+
+    /** Stops and joins the worker. */
+    ~ViewerLoader() = default;
+
+    /** Loads this file next, replacing any request not started yet. */
+    void request(std::string fullpath);
+
+private:
+    void run(std::stop_token stop);
+
+    const Deliver deliver;
+    const std::uint32_t max_side;
+
+    std::mutex mtx;
+    std::condition_variable_any cv;
+    std::optional<std::string> pending;   // guarded by mtx
+
+    // Last member: started after, and stopped and joined before, everything above.
+    std::jthread worker;
+};

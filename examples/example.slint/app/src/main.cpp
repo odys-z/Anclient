@@ -191,6 +191,34 @@ int main(int argc, char **argv) {
         anlog(status);
     });
 
+    // The explorer's viewer shows a clicked file: load the full picture of images.
+    ui->on_view_file([&](PathItemData item) {
+        if (item.kind == FileKind::Image)
+            slingle.viewer->request(string{item.fullpath});
+    });
+
+    // Shift-click in the explorer: mark the selectable files of rows from..to, added to the marks.
+    // Each newly marked file goes through select_file(), as a click on it would.
+    ui->on_select_range([&](int from, int to) {
+        auto rows = ui->global<ExplorerState>().get_model().synfilelist;
+        if (!rows || rows->row_count() == 0) return;
+        const int last = static_cast<int>(rows->row_count()) - 1;
+        const int a = std::clamp(std::min(from, to), 0, last);
+        const int b = std::clamp(std::max(from, to), 0, last);
+        for (int i = a; i <= b; ++i) {
+            auto row = rows->row_data(i);
+            if (!row || row->is_folder || row->syncicon != SyncingIcon::Invisible || row->iselected) continue;
+            row->iselected = true;
+            rows->set_row_data(i, *row);
+            ui->invoke_select_file(*row, true);
+        }
+    });
+
+    // e.g. a double-clicked video, in the system's default player
+    ui->on_open_external([](slint::SharedString path) {
+        open_with_default_app(string{path});
+    });
+
     ui->on_upload_files([&]() {
         slingle.doclientier->push_files(fileselection);
     });
@@ -507,6 +535,7 @@ int main(int argc, char **argv) {
         anerror(e.what());
     }
     slingle.thumbnailer.reset();  // stop and join the preview worker while Slint is still up
+    slingle.viewer.reset();       // and the viewer's
     slingle.agentController->stop_agent();
     return 0;
 }

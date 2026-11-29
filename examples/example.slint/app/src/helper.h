@@ -11,6 +11,36 @@
 #include "gen/app_settings.hpp"
 #include "ipcagent_manager.h"
 
+#if defined(_WIN32) || defined(_WIN64)
+#include <shellapi.h>   // ShellExecuteW; windows.h comes with ipcagent_manager.h
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+#include <thread>
+extern char** environ;
+#endif
+
+/**
+ * Opens a file with the system's default application, e.g. a video in the default player.
+ * No shell is involved, so a file name with quotes, spaces or other special characters is passed as is.
+ */
+inline static void open_with_default_app(const std::string& path) {
+#if defined(_WIN32) || defined(_WIN64)
+    const std::wstring wpath = std::filesystem::path(path).wstring();
+    ShellExecuteW(nullptr, L"open", wpath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+#  if defined(__APPLE__)
+    const char* opener = "open";
+#  else
+    const char* opener = "xdg-open";
+#  endif
+    char* argv[] = {const_cast<char*>(opener), const_cast<char*>(path.c_str()), nullptr};
+    pid_t pid;
+    if (posix_spawnp(&pid, opener, nullptr, nullptr, argv, environ) == 0)
+        std::thread([pid] { waitpid(pid, nullptr, 0); }).detach();   // reap it: no zombie process
+#endif
+}
+
 inline static void open_browser(const std::string& url) {
 #if defined(_WIN32) || defined(_WIN64)
     // Windows

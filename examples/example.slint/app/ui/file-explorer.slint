@@ -3,6 +3,7 @@ import { DesknownPaths, PathItemData, SyncingIcon, ExplorerView } from "./models
 import { FileTable } from "file-table.slint";
 import { MediaGrid } from "media-grid.slint";
 import { ExplorerToolbar } from "explorer-toolbar.slint";
+import { MediaViewer } from "media-viewer.slint";
 import { ExplorerState } from "app-state.slint";
 
 export component FileExplorer inherits Rectangle {
@@ -15,6 +16,10 @@ export component FileExplorer inherits Rectangle {
     callback row-double-click(PathItemData);
     callback breadcrumb-clicked(string);
     callback upload();
+    /** A file was clicked and is now shown in the viewer: the host loads its picture (images). */
+    callback view-file(PathItemData);
+    /** Shift-click: mark the selectable files of rows from..to (either order), added to the marks. */
+    callback select-range(int, int);
 
     private property <DesknownPaths> knowpaths: ExplorerState.model.knowpaths;
     private property <string> current-path: ExplorerState.model.current-path;
@@ -24,9 +29,38 @@ export component FileExplorer inherits Rectangle {
         ExplorerState.model.view == ExplorerView.media
         || (ExplorerState.model.view == ExplorerView.auto && ExplorerState.model.media-count > 0);
 
-    // Each loaded folder starts with the automatic choice again.
+    // Each loaded folder starts with the automatic choice again, and the viewer closed.
     private property <[PathItemData]> rows: ExplorerState.model.synfilelist;
-    changed rows => { ExplorerState.model.view = ExplorerView.auto; }
+    changed rows => {
+        ExplorerState.model.view = ExplorerView.auto;
+        ExplorerState.model.viewer-open = false;
+        root.anchor = -1;
+    }
+
+    /** Row of the last click without Shift: where a Shift-click range starts. */
+    private property <int> anchor: -1;
+
+    function clicked(row: PathItemData, index: int, extend: bool) {
+        if (extend) {
+            if (root.anchor < 0) { root.anchor = index; }
+            root.select-range(root.anchor, index);
+        } else {
+            root.anchor = index;
+        }
+        root.show(row);
+    }
+
+    private property <length> viewer-width: 360px;
+
+    /** Shows a clicked file in the viewer and asks the host for its picture. Folders aren't shown. */
+    function show(row: PathItemData) {
+        if (row.is_folder) { return; }
+        ExplorerState.model.viewing = row;
+        ExplorerState.model.view-image = @image-url("");
+        ExplorerState.model.view-status = "";
+        ExplorerState.model.viewer-open = true;
+        root.view-file(row);
+    }
 
     private property <[PathItemData]> effective-drawer-items:
         ExplorerState.model.drawer-items.length > 0 ? ExplorerState.model.drawer-items : [
@@ -198,23 +232,56 @@ export component FileExplorer inherits Rectangle {
                 upload                => { root.upload(); }
             }
 
-            if root.media-view : MediaGrid {
+            // the list or the grid, and the viewer at the right
+            HorizontalLayout {
                 vertical-stretch: 1;
-                row_data     : ExplorerState.model.synfilelist;
-                synode-linked: ExplorerState.model.synode-linked;
+                spacing: 0;
 
-                row-selected(row)     => { root.row-selected(row); }
-                row-double-click(row) => { root.row-double-click(row); }
-            }
+                if root.media-view : MediaGrid {
+                    horizontal-stretch: 1;
+                    row_data     : ExplorerState.model.synfilelist;
+                    synode-linked: ExplorerState.model.synode-linked;
+                    viewing-path : ExplorerState.model.viewer-open ? ExplorerState.model.viewing.fullpath : "";
 
-            if !root.media-view : FileTable {
-                vertical-stretch: 1;
-                row_data     : ExplorerState.model.synfilelist;
-                current_path : ExplorerState.model.current-path;
-                synode-linked: ExplorerState.model.synode-linked;
+                    item-clicked(row, i, extend) => { root.clicked(row, i, extend); }
+                    row-selected(row)     => { root.row-selected(row); }
+                    row-double-click(row) => { root.row-double-click(row); }
+                }
 
-                row-selected(row)     => { root.row-selected(row); }
-                row-double-click(row) => { root.row-double-click(row); }
+                if !root.media-view : FileTable {
+                    horizontal-stretch: 1;
+                    row_data     : ExplorerState.model.synfilelist;
+                    current_path : ExplorerState.model.current-path;
+                    synode-linked: ExplorerState.model.synode-linked;
+                    viewing-path : ExplorerState.model.viewer-open ? ExplorerState.model.viewing.fullpath : "";
+
+                    item-clicked(row, i, extend) => { root.clicked(row, i, extend); }
+                    row-selected(row)     => { root.row-selected(row); }
+                    row-double-click(row) => { root.row-double-click(row); }
+                }
+
+                // divider: drag to resize the viewer
+                if ExplorerState.model.viewer-open : splitter := TouchArea {
+                    width: 6px;
+                    mouse-cursor: col-resize;
+                    moved => {
+                        root.viewer-width = max(200px, min(root.width - 320px,
+                                                root.viewer-width - (self.mouse-x - self.pressed-x)));
+                    }
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        width: 1px;
+                        background: splitter.has-hover || splitter.pressed ? #7fd7ff : rgba(255, 255, 255, 0.08);
+                    }
+                }
+
+                if ExplorerState.model.viewer-open : MediaViewer {
+                    width: root.viewer-width;
+                    item   : ExplorerState.model.viewing;
+                    picture: ExplorerState.model.view-image;
+                    status : ExplorerState.model.view-status;
+                    close => { ExplorerState.model.viewer-open = false; }
+                }
             }
         }
     }
