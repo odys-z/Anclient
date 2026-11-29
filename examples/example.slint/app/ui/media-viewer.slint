@@ -1,0 +1,107 @@
+import { PathItemData, FileKind } from "models.slint";
+
+/**
+ * The viewer panel at the right of the explorer: shows the clicked file.
+ * - images: the full picture once the host has loaded it (the tile's preview meanwhile);
+ * - videos: the icon and a hint, a double click on the file plays it in the system's player;
+ * - other files: the icon, name, type and size.
+ */
+export component MediaViewer inherits Rectangle {
+    in property <PathItemData> item;
+    /** The full picture, from the host; empty while loading, and for files that aren't images. */
+    in property <image> picture;
+    /** Set by the host when the picture can't be shown. */
+    in property <string> status;
+
+    callback close();
+
+    background: #26262c;
+
+    private property <bool> loading: root.item.kind == FileKind.image && root.picture.width == 0 && root.status == "";
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        // title bar: file name and close button
+        HorizontalLayout {
+            height: 24pt;
+            spacing: 6px;
+
+            Text {
+                text: root.item.fname;
+                color: #e5ffff;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            close-touch := TouchArea {
+                width: 20pt;
+                clicked => { root.close(); }
+                Rectangle {
+                    border-radius: 4px;
+                    background: close-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                    animate background { duration: 120ms; }
+                    Image {
+                        source: @image-url("@surrealism/icons/close-small.svg");
+                        colorize: close-touch.has-hover ? #7fd7ff : #bbb;
+                        width: 14pt;
+                        height: 14pt;
+                    }
+                }
+            }
+        }
+
+        // the picture, or a placeholder
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 4px;
+            background: #1b1b1f;
+            clip: true;
+
+            if root.picture.width > 0 : Image {
+                width: 100%;
+                height: 100%;
+                source: root.picture;
+                image-fit: contain;
+            }
+
+            // the tile's preview, enlarged, while the picture loads
+            if root.picture.width == 0 && root.loading && root.item.thumb.width > 0 : Image {
+                width: 100%;
+                height: 100%;
+                source: root.item.thumb;
+                image-fit: contain;
+                opacity: 0.5;
+            }
+
+            if root.picture.width == 0 && !(root.loading && root.item.thumb.width > 0) : Image {
+                width: 64px;
+                height: 64px;
+                source: root.item.kind == FileKind.image ? @image-url("@surrealism/icons/image-files.svg")
+                      : root.item.kind == FileKind.video ? @image-url("@surrealism/icons/video-file.svg")
+                      : root.item.kind == FileKind.audio ? @image-url("@surrealism/icons/audio-file.svg")
+                      : @image-url("@surrealism/icons/file-text.svg");
+                colorize: root.item.kind == FileKind.doc ? #9ab : #7fd7ff;
+            }
+        }
+
+        // status line
+        Text {
+            text: root.status != "" ? root.status
+                : root.loading ? @tr("Loading…")
+                : root.item.kind == FileKind.video ? @tr("Double-click the file to play it.")
+                : "";
+            color: root.status != "" ? #f0b860 : #bbb;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: root.item.type + (root.item.size != "" && root.item.size != "-" ? "  ·  " + root.item.size + " bytes" : "");
+            color: #888;
+            overflow: elide;
+        }
+    }
+}
