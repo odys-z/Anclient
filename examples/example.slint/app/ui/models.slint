@@ -80,7 +80,14 @@ export struct ExplorerModel {
     syncing-status: [string],
 
     synfilelist: [PathItemData],
-    knowpaths: DesknownPaths
+
+    // Quick Access drawer
+    knowpaths   : DesknownPaths,
+    /** If not empty, shown in the drawer instead of the entries built from knowpaths. */
+    drawer-items: [PathItemData],
+
+    /** Also as a model field for be able to persisted. */
+    drawer-open : bool,
 }
 
 export struct AppModel {

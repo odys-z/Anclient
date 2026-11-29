@@ -77,6 +77,20 @@ export global ExplorerState {
         syncing-status: ["Ready"],
 
         synfilelist: [],
+
+        // Design-time defaults, to be replaced by the host with the platform's known folders.
+        knowpaths: {
+            home: "/home/ody",
+            desktop_settings: "/home/ody/.config/anclient/app-settings.json",
+            desktop: "/home/ody/Desktop",
+            documents: "/home/ody/Documents",
+            download: "/home/ody/Downloads",
+            pictures: "/home/ody/Pictures",
+            music: "/home/ody/Music",
+            video: "/home/ody/Videos"
+        },
+        drawer-items: [],
+        drawer-open : true,
     };
     callback model-changed(ExplorerModel);
 }

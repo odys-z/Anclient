@@ -183,11 +183,6 @@ min-width: 600px;
           FileExplorer {
             width: 100%; height: 100%;
 
-            row-data     : ExplorerState.model.synfilelist;
-            current-path : ExplorerState.model.current-path;
-            path-crumbs  : ExplorerState.model.path-crumbs;
-            synode-linked: ExplorerState.model.synode-linked;
-
             init => { root.load_folder("."); }
 
             known-path-selected(pth) => {
