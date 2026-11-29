@@ -26,6 +26,9 @@ export component FileTable {
 
     in-out property <string> current_path;
 
+    /** Header of the first column, e.g. "Path" when the rows' fname holds full paths (upload list). */
+    in property <string> name-header: @tr("Name");
+
     // ---- Column widths ----------------------------------------------------
     // Name is fitted to the longest file name on each folder load, within 20..180 chars.
     // Every column can then be dragged wider without limit; double-clicking the separator
@@ -117,7 +120,7 @@ export component FileTable {
                 padding-left: root.row-padding;
                 padding-right: root.row-padding;
 
-                Text { text: @tr("Name"); width: root.name-width - root.sep-width;
+                Text { text: root.name-header; width: root.name-width - root.sep-width;
                        color: #bbb; font-weight: 700; vertical-alignment: center; overflow: elide; }
                 ColumnSeparator {
                     moved => { root.name-user-width = max(root.name-prefix + 3 * root.ch, root.name-width + self.mouse-x - self.pressed-x); }

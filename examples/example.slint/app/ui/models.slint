@@ -102,6 +102,9 @@ export struct ExplorerModel {
     /** Set by the host when the picture can't be shown. */
     view-status : string,
 
+    /** The files to upload, filled by the host when Upload is clicked: fname is the full path. */
+    upload-list : [PathItemData],
+
     // Quick Access drawer
     knowpaths   : DesknownPaths,
     /** If not empty, shown in the drawer instead of the entries built from knowpaths. */

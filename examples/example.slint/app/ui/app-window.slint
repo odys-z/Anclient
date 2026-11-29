@@ -1,6 +1,6 @@
 import { SMenu, SCard, SHeader, SIcon, SButton, SPopup, STag } from "@surrealism/index.slint";
 import { UseIcons } from "@surrealism/use/index.slint";
-import { StandardButton } from "std-widgets.slint";
+import { StandardButton, Button } from "std-widgets.slint";
 
 import { PathItemData, FileKind } from "models.slint";
 // import { TableViewPage } from "./table_view_page.slint";
@@ -46,7 +46,10 @@ export component App inherits Window {
   callback query_syncflags();
   callback update_syncflags();
   callback select_file(PathItemData, bool);
+  /** Upload clicked: the host fills ExplorerState.upload-list and calls show-upload(). */
   callback upload_files();
+  /** Upload confirmed in the dialog: upload the rows of upload-list still checked; forget the others. */
+  callback confirm_upload();
   /** A file is shown in the explorer's viewer: load its picture into ExplorerState.view-image (images). */
   callback view_file(PathItemData);
   /** Opens a file with the system's default application, e.g. a video in the default player. */
@@ -85,6 +88,9 @@ export component App inherits Window {
       root.msg-text = text;
       msg-dlg.show();
   }
+
+  // The list of files to upload, opened by the host (upload_files()) with show-upload().
+  public function show-upload() { upload-dlg.show(); }
 
   init => { }
 
@@ -222,6 +228,63 @@ export component App inherits Window {
             text: ExplorerState.model.syncing-status[i];
             font-size: 14px;
             color: #ff0;
+        }
+      }
+    }
+  }
+
+  upload-dlg := PopupWindow {
+    close-policy: no-auto-close;
+    width: min(900px, root.width - 80px);
+    height: min(560px, root.height - 80px);
+    x: (root.width - self.width) / 2;
+    y: (root.height - self.height) / 2;
+
+    Rectangle {
+      background: #222;
+      border-color: #7fd7ff;
+      border-width: 1px;
+      border-radius: 6px;
+
+      VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        Text {
+          text: @tr("Upload");
+          font-size: 16px;
+          font-weight: 700;
+          color: #e5ffff;
+        }
+        Text {
+          text: @tr("{} file(s) selected. Uncheck the ones to leave out.", ExplorerState.model.upload-list.length);
+          color: #bbb;
+        }
+
+        // the explorer's list, with full paths and no previews
+        FileTable {
+          vertical-stretch: 1;
+          row_data     : ExplorerState.model.upload-list;
+          synode-linked: ExplorerState.model.synode-linked;
+          name-header  : @tr("Path");
+        }
+
+        HorizontalLayout {
+          alignment: end;
+          spacing: 8px;
+          Button {
+            text: @tr("Cancel");
+            clicked => { upload-dlg.close(); }
+          }
+          Button {
+            text: @tr("Upload");
+            primary: true;
+            enabled: ExplorerState.model.synode-linked;
+            clicked => {
+              upload-dlg.close();
+              root.confirm_upload();
+            }
+          }
         }
       }
     }

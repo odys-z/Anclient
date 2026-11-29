@@ -219,7 +219,68 @@ int main(int argc, char **argv) {
         open_with_default_app(string{path});
     });
 
+    // Upload clicked: list the selected files (of every folder) for the user to confirm.
     ui->on_upload_files([&]() {
+        static const auto kind_label = [](FileKind k) -> const char* {
+            switch (k) {
+                case FileKind::Image: return "Image";
+                case FileKind::Video: return "Video";
+                case FileKind::Audio: return "Audio";
+                default:              return "Document";
+            }
+        };
+        auto list = std::make_shared<slint::VectorModel<PathItemData>>();
+        for (const auto& [path, flags] : fileselection) {
+            const fs::path p{path};
+            std::error_code ec;
+            const auto size = fs::file_size(p, ec);
+            const FileKind kind = file_kind(p, false);
+            PathItemData row {
+                .is_folder = false,
+                .indent = {},
+                .fname{path},               // the upload list shows full paths
+                .size{ec ? "-" : std::to_string(size)},
+                .type{kind_label(kind)},
+                .fullpath{path},
+                .iselected = true,
+                .syncicon = SyncingIcon::Invisible,
+                .kind = kind};
+            list->push_back(row);
+        }
+        if (list->row_count() == 0) {
+            insert_synstatus(ui, "No file is selected for upload.");
+            return;
+        }
+        auto data = ui->global<ExplorerState>().get_model();
+        data.upload_list = list;
+        ui->global<ExplorerState>().set_model(data);
+        ui->invoke_show_upload();
+    });
+
+    // Upload confirmed: files unchecked in the list leave the selection (and lose their mark if they
+    // are in the folder shown); the others are uploaded.
+    ui->on_confirm_upload([&]() {
+        auto data = ui->global<ExplorerState>().get_model();
+        if (!data.upload_list) return;
+
+        for (std::size_t i = 0; i < data.upload_list->row_count(); ++i) {
+            auto row = data.upload_list->row_data(i);
+            if (!row || row->iselected) continue;
+            const string path{row->fullpath};
+            fileselection.erase(path);
+
+            if (data.synfilelist)
+                for (std::size_t j = 0; j < data.synfilelist->row_count(); ++j)
+                    if (auto r = data.synfilelist->row_data(j); r && r->iselected && string{r->fullpath} == path) {
+                        r->iselected = false;
+                        data.synfilelist->set_row_data(j, *r);
+                    }
+        }
+
+        if (fileselection.empty()) {
+            insert_synstatus(ui, "Nothing to upload.");
+            return;
+        }
         slingle.doclientier->push_files(fileselection);
     });
 
