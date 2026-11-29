@@ -80,17 +80,7 @@ export global ExplorerState {
         media-count: 0,
         view: ExplorerView.auto,
 
-        // Design-time defaults, to be replaced by the host with the platform's known folders.
-        knowpaths: {
-            home: "/home/ody",
-            desktop_settings: "/home/ody/.config/anclient/app-settings.json",
-            desktop: "/home/ody/Desktop",
-            documents: "/home/ody/Documents",
-            download: "/home/ody/Downloads",
-            pictures: "/home/ody/Pictures",
-            music: "/home/ody/Music",
-            video: "/home/ody/Videos"
-        },
+        // knowpaths: filled by the host at start (collect_known_paths()); an empty path greys its entry out.
         drawer-items: [],
         drawer-open : true,
     };

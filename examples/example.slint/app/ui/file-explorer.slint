@@ -184,8 +184,8 @@ export component FileExplorer inherits Rectangle {
                                 enabled: usable;
                                 mouse-cursor: usable ? pointer : default;
                                 clicked => {
-                                    // Highlight at once; the host's load_folder() sets it again with the loaded folder.
-                                    ExplorerState.model.current-path = item.fullpath;
+                                    // The highlight follows current-path, which the host sets once the folder
+                                    // is loaded: a folder that can't be loaded leaves it where it was.
                                     root.known-path-selected(item.fullpath);
                                 }
                             }

@@ -16,6 +16,7 @@
 
 // This order is to avoid compile error
 #include "helper.h"
+#include "knownpath.h"
 #include "thumbnailer.h"
 #include "router.h"
 
@@ -37,6 +38,23 @@ int main(int argc, char **argv) {
         data.window_title = "Portfolio Desktop";
         data.enable_vol = slingle.has_synode_vol();
         ui->global<AppState>().set_model(data);
+    }
+
+    // The Quick Access drawer: this user's known folders on this OS (XDG on Linux, known folders on
+    // Windows). A folder that doesn't exist stays empty, which greys its entry out.
+    {
+        const auto kp = anson::collect_known_paths(true);
+        auto explorer = ui->global<ExplorerState>().get_model();
+        auto& k = explorer.knowpaths;   // the Slint struct; anson has a DesknownPaths too
+        k.home             = kp.home;
+        k.desktop_settings = kp.desktop_settings;
+        k.desktop          = kp.desktop;
+        k.documents        = kp.documents;
+        k.download         = kp.download;
+        k.pictures         = kp.pictures;
+        k.music            = kp.music;
+        k.video            = kp.video;
+        ui->global<ExplorerState>().set_model(explorer);
     }
     ui->window().set_maximized(false);
 
