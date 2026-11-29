@@ -1,18 +1,17 @@
 import { SMenu, SCard, SHeader, SIcon, SButton, SPopup, STag } from "@surrealism/index.slint";
 import { UseIcons } from "@surrealism/use/index.slint";
-import { StandardButton, Button } from "std-widgets.slint";
 
 import { PathItemData, FileKind } from "models.slint";
 // import { TableViewPage } from "./table_view_page.slint";
 import { CustomTableViewPage } from "./custom-table.slint";
 import { HomeForm } from "home.slint";
 import { EdgeHealth } from "edge-health.slint";
-import { FileTable } from "file-table.slint";
 import { User } from "user.slint";
 import { UserDialog } from "./controls/user-dialog.slint";
+import { MessageDialog, UploadDialog, HostDialog } from "dialogs.slint";
 import { FileExplorer } from "file-explorer.slint";
 
-import { IDs, AppState, UserDialogState, ExplorerState } from "app-state.slint";
+import { IDs, AppState, ExplorerState } from "app-state.slint";
 export { IDs, AppState, UserDialogState, UserProfile, ExplorerState } from "app-state.slint";
 
 export component App inherits Window {
@@ -233,149 +232,28 @@ export component App inherits Window {
     }
   }
 
-  upload-dlg := PopupWindow {
-    close-policy: no-auto-close;
+  // The dialogs are in dialogs.slint; placed here, relative to the window.
+  upload-dlg := UploadDialog {
     width: min(900px, root.width - 80px);
     height: min(560px, root.height - 80px);
     x: (root.width - self.width) / 2;
     y: (root.height - self.height) / 2;
-
-    Rectangle {
-      background: #222;
-      border-color: #7fd7ff;
-      border-width: 1px;
-      border-radius: 6px;
-
-      VerticalLayout {
-        padding: 16px;
-        spacing: 10px;
-
-        Text {
-          text: @tr("Upload");
-          font-size: 16px;
-          font-weight: 700;
-          color: #e5ffff;
-        }
-        Text {
-          text: @tr("{} file(s) selected. Uncheck the ones to leave out.", ExplorerState.model.upload-list.length);
-          color: #bbb;
-        }
-
-        // the explorer's list, with full paths and no previews
-        FileTable {
-          vertical-stretch: 1;
-          row_data     : ExplorerState.model.upload-list;
-          synode-linked: ExplorerState.model.synode-linked;
-          name-header  : @tr("Path");
-        }
-
-        HorizontalLayout {
-          alignment: end;
-          spacing: 8px;
-          Button {
-            text: @tr("Cancel");
-            clicked => { upload-dlg.close(); }
-          }
-          Button {
-            text: @tr("Upload");
-            primary: true;
-            enabled: ExplorerState.model.synode-linked;
-            clicked => {
-              upload-dlg.close();
-              root.confirm_upload();
-            }
-          }
-        }
-      }
-    }
+    confirm => { root.confirm_upload(); }
   }
 
-  msg-dlg := PopupWindow {
-    close-policy: no-auto-close;
+  msg-dlg := MessageDialog {
     width: min(480px, root.width - 40px);
     x: (root.width - self.width) / 2;
     y: (root.height - self.preferred-height) / 3;
-
-    Rectangle {
-      background: #222;
-      border-color: #ff0;
-      border-width: 1px;
-      border-radius: 6px;
-
-      VerticalLayout {
-        padding: 16px;
-        spacing: 12px;
-
-        Text {
-          text: root.msg-title;
-          font-size: 16px;
-          font-weight: 700;
-          color: #ff0;
-        }
-        Text {
-          text: root.msg-text;
-          font-size: 14px;
-          color: #eee;
-          wrap: word-wrap;
-        }
-        HorizontalLayout {
-          alignment: end;
-          StandardButton {
-            kind: ok;
-            clicked => { msg-dlg.close(); }
-          }
-        }
-      }
-    }
+    heading: root.msg-title;
+    message: root.msg-text;
   }
 
-  dialog-bg := PopupWindow {
+  dialog-bg := HostDialog {
     x: (root.width - self.width) / 2;
     y: (root.height - self.height) / 2;
     width: root.width;
     height: root.height;
-
-    // can dialog is actually showing the cpp contolled dynamic component here?
-    if AppState.model.dlg_type == IDs.dlg_0 : Dialog {
-      VerticalLayout {
-        Text {
-          text: UserDialogState.model.title;
-          wrap: word-wrap;
-        }
-
-        Text {
-          text: UserDialogState.model.title;
-          wrap: word-wrap;
-        }
-      }
-
-      // Standard Dialog buttons automatically align by platform guidelines
-      StandardButton {
-          kind: ok;
-          clicked => {
-              UserDialogState.ok();
-              dialog-bg.close();
-          }
-      }
-
-      StandardButton {
-          kind: cancel;
-          visible: UserDialogState.model.has-cancel;
-          clicked => {
-              UserDialogState.cancel();
-              dialog-bg.close();
-          }
-      }
-    }
-
-    StandardButton {
-        kind: ignore;
-        visible: UserDialogState.model.has-abort;
-        clicked => {
-            UserDialogState.cancel();
-            dialog-bg.close();
-        }
-    }
   }
 
 
