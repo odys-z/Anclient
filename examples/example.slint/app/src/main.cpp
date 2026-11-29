@@ -16,6 +16,7 @@
 
 // This order is to avoid compile error
 #include "helper.h"
+#include "thumbnailer.h"
 #include "router.h"
 
 int main(int argc, char **argv) {
@@ -163,6 +164,15 @@ int main(int argc, char **argv) {
                 data.path_crumbs = crumbs_model;
                 data.media_count = media_count;
                 ui->global<ExplorerState>().set_model(data);
+            }
+
+            // Previews for the images of this folder; replaces the queue of the previous folder.
+            {
+                std::vector<Thumbnailer::Job> jobs;
+                for (std::size_t i = 0; i < table_model->row_count(); ++i)
+                    if (auto r = table_model->row_data(i); r && r->kind == FileKind::Image)
+                        jobs.push_back({i, string{r->fullpath}});
+                slingle.thumbnailer->submit(std::move(jobs));
             }
 
             ui->invoke_query_syncflags();
@@ -496,6 +506,7 @@ int main(int argc, char **argv) {
     } catch(runtime_error e) {
         anerror(e.what());
     }
+    slingle.thumbnailer.reset();  // stop and join the preview worker while Slint is still up
     slingle.agentController->stop_agent();
     return 0;
 }

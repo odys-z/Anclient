@@ -67,6 +67,8 @@ export struct PathItemData {
     iselected: bool,
     syncicon : SyncingIcon,
     kind     : FileKind,
+    /** Preview of an image, set by the host's thumbnail worker; empty (width 0) until ready. */
+    thumb    : image,
 }
 
 export struct DesknownPaths {

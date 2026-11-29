@@ -1,4 +1,5 @@
 #include "slingleton.h"
+#include "thumbnailer.h"
 
 using namespace anson;
 
@@ -10,6 +11,28 @@ JsonOpt Slingleton::registry_opts{&registry_asts};
 
 Slingleton* Slingleton::instance = nullptr;
 DesktopSettings Slingleton::appsettings;
+
+Slingleton::~Slingleton() = default;
+
+void Slingleton::setup_thumbnailer() {
+    // A delivery is set into its row on the UI thread, unless another folder was loaded meanwhile.
+    thumbnailer = std::make_unique<Thumbnailer>([appwin = window_weak](Thumbnailer::Delivery d) {
+        slint::invoke_from_event_loop([appwin, d = std::move(d)]() {
+            if (!d.is_current()) return;
+            if (auto app = appwin.lock()) {
+                auto rows = (*app)->global<ExplorerState>().get_model().synfilelist;
+                if (!rows || d.job.index >= rows->row_count()) return;
+                auto row = rows->row_data(d.job.index);
+                if (!row || std::string_view(row->fullpath) != d.job.fullpath) return;
+
+                row->thumb = slint::Image(slint::SharedPixelBuffer<slint::Rgb8Pixel>(
+                    d.image->width, d.image->height,
+                    reinterpret_cast<const slint::Rgb8Pixel*>(d.image->rgb.data())));
+                rows->set_row_data(d.job.index, *row);
+            }
+        });
+    });
+}
 
 bool Slingleton::load_settings(const string& settings_json, const JsonOpt& opts) {
     try {

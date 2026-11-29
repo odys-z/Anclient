@@ -38,6 +38,9 @@ find_package(nlohmann_json CONFIG REQUIRED)
 # ./vcpkg install "ixwebsocket[core,openssl]:x64-linux"
 find_package(ixwebsocket REQUIRED)
 
+# ./vcpkg install stb:x64-linux    (stb:x64-mingw-dynamic on Windows)
+find_package(Stb REQUIRED)
+
 include(FetchContent)
 
 # anson.cmake and anclient.cmake follow their branch: both are fetched again on every CMake run.
@@ -62,12 +65,12 @@ cmake_policy(SET CMP0168 OLD)
 FetchContent_Declare(
   anson.cmake
   GIT_REPOSITORY https://github.com/odys-z/anson.cmake.git
-  GIT_TAG        origin/portfolio-0.8
+  GIT_TAG        origin/main
 )
 FetchContent_Declare(
   anclient.cmake
   GIT_REPOSITORY https://github.com/odys-z/Anclient.cmake.git
-  GIT_TAG        origin/portfolio-0.8
+  GIT_TAG        origin/main
 )
 
 cmake_policy(POP)

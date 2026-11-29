@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <memory>
 
 #include <ixwebsocket/IXNetSystem.h>
 #include <ixwebsocket/IXWebSocket.h>
@@ -19,6 +20,8 @@
 #include "doclientier.h"
 #include "ipcagent_manager.h"
 #include "helper.h"
+
+class Thumbnailer;  // thumbnailer.h
 
 namespace anson {
 
@@ -48,6 +51,13 @@ namespace anson {
 
     AsynClienter* doclientier = nullptr;
 
+    /**
+     * Previews of the images in the media view (see thumbnailer.h), made in a worker thread.
+     * The instance is never deleted: main() must reset() this after the event loop, before Slint
+     * shuts down, so that the worker stops posting to the event loop.
+     */
+    std::unique_ptr<Thumbnailer> thumbnailer;
+
     string volume_path;
     connect_state constates;
 
@@ -57,12 +67,14 @@ namespace anson {
     mutable std::mutex synode_mutex;
 
     Slingleton() {}
+    ~Slingleton();  // in slingleton.cpp, where Thumbnailer is complete
 
     static Slingleton& get_instance(slint::ComponentWeakHandle<App>& appwin,
                       const string & settings_path) {
       if (instance == nullptr) {
         instance = new Slingleton();
         instance->window_weak = appwin;
+        instance->setup_thumbnailer();
         register_jserv(&opts);
         register_semantier(&opts, "ast");
         register_doctier(&opts, "ast");
@@ -136,6 +148,9 @@ namespace anson {
     void setup_regclient();
 
     void setup_doclientier(const slint::ComponentWeakHandle<App> &appwin, const JsonOpt* ctx = &opts) ;
+
+    /** Starts the preview worker, which delivers to the window of window_weak. */
+    void setup_thumbnailer();
 
     void query_orgdoms(const string & orgid) {
       slint::invoke_from_event_loop([this]() {

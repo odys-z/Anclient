@@ -47,7 +47,7 @@ find_package(ixwebsocket REQUIRED)
 
 include(FetchContent)
 
-set(ANCLIENT_GIT_TAG "portfolio-0.8" CACHE STRING "Tag of anson.cmake and Anclient.cmake")
+set(ANCLIENT_GIT_TAG "main" CACHE STRING "Branch or tag of anson.cmake and Anclient.cmake")
 
 FetchContent_Declare(
   anson.cmake

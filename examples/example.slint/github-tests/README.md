@@ -44,7 +44,7 @@ CC=gcc-14 CXX=g++-14 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target revial_tests doclient_tests
 ```
 
-anson.cmake and Anclient.cmake are fetched at `portfolio-0.8`; another tag with
+anson.cmake and Anclient.cmake are fetched at `main`; another branch or tag with
 `-DANCLIENT_GIT_TAG=<tag>`. googletest is v1.15.2.
 
 ## revial_tests

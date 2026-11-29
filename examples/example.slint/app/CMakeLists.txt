@@ -27,6 +27,8 @@ add_executable(${PROJECT_NAME}
     src/doclientier.h
     src/file-explorer.h
     src/webview-ext.h
+    src/thumbnailer.h
+    src/thumbnailer.cpp
 )
 
 # The exe icon (Explorer, the Start Menu shortcuts, the taskbar), from the Portfolio album icon.
@@ -53,6 +55,9 @@ target_include_directories(${PROJECT_NAME} PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${webview_SOURCE_DIR}
 )
+
+# stb (stb_image, stb_image_write), header only, for the previews of the media view (src/thumbnailer.cpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${Stb_INCLUDE_DIR})
 
 # share slint uis for tests
 add_library(album_slint_obj OBJECT)

@@ -114,6 +114,7 @@
       ./vcpkg install openssl:x64-linux boost-url:x64-linux \
           entt:x64-linux nlohmann-json:x64-linux
       ./vcpkg install "ixwebsocket[core,openssl]:x64-linux"
+      ./vcpkg install stb:x64-linux
     ```
 
     `CMakeLists.txt` auto-selects the `x64-linux` triplet on Linux, so no extra
