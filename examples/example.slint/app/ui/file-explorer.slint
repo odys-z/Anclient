@@ -14,35 +14,38 @@ export component FileExplorer inherits Rectangle {
     callback breadcrumb-clicked(string);
     callback upload();
 
+    private property <DesknownPaths> knowpaths: ExplorerState.model.knowpaths;
+    private property <string> current-path: ExplorerState.model.current-path;
+
     private property <[PathItemData]> effective-drawer-items:
         ExplorerState.model.drawer-items.length > 0 ? ExplorerState.model.drawer-items : [
             { is_folder: true, indent: [], fname: "Home", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.home, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.home != "" && ExplorerState.model.knowpaths.home == ExplorerState.model.current-path
+              fullpath: knowpaths.home, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.home != "" && knowpaths.home == current-path
             },
             { is_folder: true, indent: [], fname: "Desktop", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.desktop, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.desktop != "" && ExplorerState.model.knowpaths.desktop == ExplorerState.model.current-path
+              fullpath: knowpaths.desktop, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.desktop != "" && knowpaths.desktop == current-path
             },
             { is_folder: true, indent: [], fname: "Documents", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.documents, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.documents != "" && ExplorerState.model.knowpaths.documents == ExplorerState.model.current-path
+              fullpath: knowpaths.documents, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.documents != "" && knowpaths.documents == current-path
             },
             { is_folder: true, indent: [], fname: "Downloads", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.download, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.download != "" && ExplorerState.model.knowpaths.download == ExplorerState.model.current-path
+              fullpath: knowpaths.download, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.download != "" && knowpaths.download == current-path
             },
             { is_folder: true, indent: [], fname: "Pictures", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.pictures, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.pictures != "" && ExplorerState.model.knowpaths.pictures == ExplorerState.model.current-path
+              fullpath: knowpaths.pictures, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.pictures != "" && knowpaths.pictures == current-path
             },
             { is_folder: true, indent: [], fname: "Music", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.music, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.music != "" && ExplorerState.model.knowpaths.music == ExplorerState.model.current-path
+              fullpath: knowpaths.music, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.music != "" && knowpaths.music == current-path
             },
             { is_folder: true, indent: [], fname: "Videos", size: "", type: "folder",
-              fullpath: ExplorerState.model.knowpaths.video, syncicon: SyncingIcon.invisible,
-              iselected: ExplorerState.model.knowpaths.video != "" && ExplorerState.model.knowpaths.video == ExplorerState.model.current-path
+              fullpath: knowpaths.video, syncicon: SyncingIcon.invisible,
+              iselected: knowpaths.video != "" && knowpaths.video == current-path
             }
         ];
 
@@ -50,47 +53,84 @@ export component FileExplorer inherits Rectangle {
         spacing: 0px;
         padding: 0px;
 
-        // Quick Access Drawer
+        // Quick Access Drawer: same palette as FileTable — transparent rows on the dark panel,
+        // breadcrumb-like hover, table-like selection.
         if ExplorerState.model.drawer-open : Rectangle {
             width: 120pt;
-            border-width: 1px;
+            background: #26262c;
 
-            VerticalBox {
+            // divider to the table
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: rgba(255, 255, 255, 0.06);
+            }
+
+            VerticalLayout {
                 padding: 8px;
-                spacing: 4px;
+                padding-top: 12px;
+                spacing: 2px;
 
-                HorizontalBox {
-                    height: 28px;
-                    width: 100%;
+                // Header, aligned with the table header's style
+                HorizontalLayout {
+                    height: 24pt;
+                    padding-left: 8px;
                     Text {
-                        text: "Quick Access";
-                        font-weight: 1200;
+                        text: @tr("Quick Access");
+                        color: #bbb;
+                        font-weight: 700;
                         vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
                     }
-                    Button {
-                        text: "^";
+
+                    fold-touch := TouchArea {
+                        width: 20pt;
                         clicked => {
                             ExplorerState.model.drawer-open = false;
                             root.toggle-drawer();
+                        }
+                        Rectangle {
+                            border-radius: 4px;
+                            background: fold-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                            animate background { duration: 120ms; }
+                            Image {
+                                source: @image-url("@surrealism/icons/double-left.svg");
+                                colorize: fold-touch.has-hover ? #7fd7ff : #bbb;
+                                width: 12pt;
+                                height: 12pt;
+                            }
                         }
                     }
                 }
 
                 ScrollView {
-                    VerticalBox {
+                    VerticalLayout {
+                        alignment: start;
                         spacing: 2px;
-                        padding: 0px;
 
                         for item in root.effective-drawer-items : Rectangle {
-                            height: 32px;
+                            property <bool> selected: (item.fullpath != "" && item.fullpath == ExplorerState.model.current-path) || item.iselected;
+                            property <bool> usable: item.fullpath != "";
+
+                            height: 24pt;
                             border-radius: 4px;
-                            border-color: entry-touch.has-hover ? #37f : transparent;
-                            border-width: 2px;
-                            background: (item.fullpath != "" && item.fullpath == ExplorerState.model.current-path) || item.iselected ? #dde7f5 :
-                                        entry-touch.has-hover ? #e8eaee : #cde;
+                            background: selected ? rgba(0, 120, 215, 0.2)
+                                      : entry-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                            animate background { duration: 120ms; }
+
+                            // accent bar of the selected entry
+                            if selected : Rectangle {
+                                x: 0;
+                                width: 3px;
+                                height: parent.height - 8px;
+                                border-radius: 1.5px;
+                                background: #7fd7ff;
+                            }
 
                             entry-touch := TouchArea {
-                                enabled: item.fullpath != "";
+                                enabled: usable;
+                                mouse-cursor: usable ? pointer : default;
                                 clicked => {
                                     // Highlight at once; the host's load_folder() sets it again with the loaded folder.
                                     ExplorerState.model.current-path = item.fullpath;
@@ -98,15 +138,24 @@ export component FileExplorer inherits Rectangle {
                                 }
                             }
 
-                            HorizontalBox {
-                                padding-left: 8px;
-                                padding-right: 8px;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 6px;
+                                spacing: 6px;
+
+                                Image {
+                                    source: @image-url("@surrealism/icons/folder-open.svg");
+                                    colorize: !usable ? #555 : selected || entry-touch.has-hover ? #7fd7ff : #9ab;
+                                    width: 12pt;
+                                    height: 12pt;
+                                    y: (parent.height - self.height) / 2;
+                                }
                                 Text {
-                                    horizontal-alignment: center;
-                                    font-weight: entry-touch.has-hover ? 1000 : 800;
                                     text: item.fname;
-                                    color: item.fullpath != "" ? #1f2328 : #8c959f;
+                                    color: !usable ? #666 : selected ? #ffffff : #e5ffff;
+                                    font-weight: selected ? 700 : 400;
                                     vertical-alignment: center;
+                                    horizontal-stretch: 1;
                                     overflow: elide;
                                 }
                             }

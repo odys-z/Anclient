@@ -68,10 +68,20 @@ export component FileTable {
         HorizontalLayout {
             spacing: 2pt;
 
-            if !root.has-left: Button {
-                text: "<< ";
-                clicked => {
-                    root.expand-left();
+            // Re-opens the Quick Access drawer; styled like the drawer's fold button.
+            if !root.has-left: expand-touch := TouchArea {
+                width: 20pt;
+                clicked => { root.expand-left(); }
+                Rectangle {
+                    border-radius: 4px;
+                    background: expand-touch.has-hover ? rgba(255, 255, 255, 0.08) : transparent;
+                    animate background { duration: 120ms; }
+                    Image {
+                        source: @image-url("@surrealism/icons/double-right.svg");
+                        colorize: expand-touch.has-hover ? #7fd7ff : #bbb;
+                        width: 12pt;
+                        height: 12pt;
+                    }
                 }
             }
             // Breadcrumb bar: one button per folder in current_path, separated by a chevron.
