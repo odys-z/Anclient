@@ -117,18 +117,16 @@ export component App inherits Window {
 
     right-wrapper:=Rectangle {
       z: 100;
-      width: parent.width - menu.width;
+      horizontal-stretch: 1;
       background: #2b2b32;
       VerticalLayout {
-        width: parent.width;
-        height: parent.height;
 
         // if (AppState.model.menu_id == IDs.m_home || AppState.model.menu_id == IDs.m_album) : index-page := HomeForm { 
         if (AppState.model.menu_id != IDs.m_upload
             && AppState.model.menu_id != IDs.m_user
             && AppState.model.menu-id != IDs.m_edge
           ) : index-page := HomeForm { 
-          height: parent.height - 14pt;
+          vertical-stretch: 1;
           visible: AppState.model.menu_id == IDs.m_home || AppState.model.menu_id == IDs.m_album;
           navigate(menuid) => {
             AppState.model.menu_id = menuid;
@@ -206,6 +204,8 @@ export component App inherits Window {
             font-color: #ff0;
             clicked => { popup.open(); }
           }
+          // fills the rest: the tag alone would cap the window's width at its own
+          Rectangle { horizontal-stretch: 1; }
         }
       }
     }

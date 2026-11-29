@@ -3,7 +3,7 @@ import { PathItemData, FileKind } from "models.slint";
 /**
  * The viewer panel at the right of the explorer: shows the clicked file.
  * - images: the full picture once the host has loaded it (the tile's preview meanwhile);
- * - videos: the icon and a hint, a double click on the file plays it in the system's player;
+ * (videos aren't shown: clicking one closes the viewer, a double click plays it in the system's player)
  * - other files: the icon, name, type and size.
  */
 export component MediaViewer inherits Rectangle {
@@ -92,7 +92,6 @@ export component MediaViewer inherits Rectangle {
         Text {
             text: root.status != "" ? root.status
                 : root.loading ? @tr("Loading…")
-                : root.item.kind == FileKind.video ? @tr("Double-click the file to play it.")
                 : "";
             color: root.status != "" ? #f0b860 : #bbb;
             wrap: word-wrap;

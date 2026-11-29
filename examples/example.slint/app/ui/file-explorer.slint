@@ -1,5 +1,5 @@
 import { HorizontalBox, VerticalBox, Button, ScrollView } from "std-widgets.slint";
-import { DesknownPaths, PathItemData, SyncingIcon, ExplorerView } from "./models.slint";
+import { DesknownPaths, PathItemData, SyncingIcon, ExplorerView, FileKind } from "./models.slint";
 import { FileTable } from "file-table.slint";
 import { MediaGrid } from "media-grid.slint";
 import { ExplorerToolbar } from "explorer-toolbar.slint";
@@ -52,9 +52,16 @@ export component FileExplorer inherits Rectangle {
 
     private property <length> viewer-width: 360px;
 
-    /** Shows a clicked file in the viewer and asks the host for its picture. Folders aren't shown. */
+    /**
+     * Shows a clicked file in the viewer and asks the host for its picture. Folders aren't shown;
+     * a video closes the viewer (a double click plays it in the system's player).
+     */
     function show(row: PathItemData) {
         if (row.is_folder) { return; }
+        if (row.kind == FileKind.video) {
+            ExplorerState.model.viewer-open = false;
+            return;
+        }
         ExplorerState.model.viewing = row;
         ExplorerState.model.view-image = @image-url("");
         ExplorerState.model.view-status = "";
