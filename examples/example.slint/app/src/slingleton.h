@@ -66,8 +66,10 @@ namespace anson {
     queue<shared_ptr<AnsonResp>> synode_msgs;
     mutable std::mutex synode_mutex;
 
-    Slingleton() {}
-    ~Slingleton();  // in slingleton.cpp, where Thumbnailer is complete
+    // Both in slingleton.cpp, where Thumbnailer is complete: an inline constructor would also need
+    // to destroy the unique_ptr member (if construction throws), in every file including this header.
+    Slingleton();
+    ~Slingleton();
 
     static Slingleton& get_instance(slint::ComponentWeakHandle<App>& appwin,
                       const string & settings_path) {

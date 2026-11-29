@@ -17,17 +17,12 @@ export { IDs, AppState, UserDialogState, UserProfile, ExplorerState } from "app-
 
 export component App inherits Window {
   default-font-family: "Microsoft YaHei UI";
-/* To enable slint preview, use this:
- */
-  height: 600px;
-  width: 1024px;
-
-/* To enable maximize, use this:
-preferred-height: 600px;
-preferred-width:  1024px;
-min-height: 400px;
-min-width: 600px;
- */
+  // Resizable and maximizable: the window opens at its preferred size.
+  // (A fixed width/height would keep the content at 1024 x 600 in a maximized window.)
+  preferred-width:  1024px;
+  preferred-height: 600px;
+  min-width: 600px;
+  min-height: 400px;
 
   title: AppState.model.window_title;
   icon: @image-url("../res/album.png");

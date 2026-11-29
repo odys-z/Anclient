@@ -12,6 +12,7 @@ JsonOpt Slingleton::registry_opts{&registry_asts};
 Slingleton* Slingleton::instance = nullptr;
 DesktopSettings Slingleton::appsettings;
 
+Slingleton::Slingleton() = default;
 Slingleton::~Slingleton() = default;
 
 void Slingleton::setup_thumbnailer() {
