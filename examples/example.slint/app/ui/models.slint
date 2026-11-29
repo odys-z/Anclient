@@ -73,17 +73,29 @@ export struct DesknownPaths {
     video: string,
 }
 
+export struct ExplorerModel {
+    current-path : string,
+    path-crumbs  : string,
+    synode-linked: string,
+    synching-state: [string],
+
+    synfilelist: [PathItemData],
+    knowpaths: DesknownPaths
+}
+
 export struct AppModel {
     window_title: string,
     menu_id: string,
     dlg_type: int,
 
     webview_status: string,
-    syncing_status: [string],
 
-    current_pth: string,
-    filelist: [PathItemData],
-    path_crumbs: [PathItemData], // current_pth segments
+    // syncing_status: [string],
+    // current_pth: string,
+    // filelist: [PathItemData],
+    // path_crumbs: [PathItemData], // current_pth segments
+    synfiles: ExplorerModel,
+
     enable_vol: bool,
     synode_linked: bool,
 }

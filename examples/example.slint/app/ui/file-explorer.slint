@@ -1,6 +1,7 @@
 import { HorizontalBox, VerticalBox, Button, ScrollView } from "std-widgets.slint";
 import { DesknownPaths, PathItemData, SyncingIcon } from "./models.slint";
 import { FileTable } from "file-table.slint";
+import { ExplorerState, AppState } from "app-state.slint";
 
 export component FileExplorer inherits Rectangle {
     in property <DesknownPaths> known-paths: {
@@ -14,11 +15,20 @@ export component FileExplorer inherits Rectangle {
         video: "/home/ody/Videos"
     };
     in property <[PathItemData]> drawer-items: [];
-    in-out property <string> current-path: "";
+    in property <string> current-path;
     in-out property <bool> drawer-open: true;
+
+    in property <[PathItemData]> row-data;
+    in property <[PathItemData]> path-crumbs;
+    in property <bool> synode-linked;
 
     callback known-path-selected(string /* fullpath */);
     callback toggle-drawer();
+
+    callback row-selected(PathItemData);
+    callback row-double-click(PathItemData);
+    callback breadcrumb-clicked(string);
+    callback upload();
 
     private property <[PathItemData]> effective-drawer-items:
         root.drawer-items.length > 0 ? root.drawer-items : [
@@ -99,7 +109,6 @@ export component FileExplorer inherits Rectangle {
                             entry-touch := TouchArea {
                                 enabled: item.fullpath != "";
                                 clicked => {
-                                    root.current-path = item.fullpath;
                                     root.known-path-selected(item.fullpath);
                                 }
                             }
@@ -127,6 +136,16 @@ export component FileExplorer inherits Rectangle {
         FileTable {
             horizontal-stretch: 1;
             vertical-stretch: 1;
+
+            row_data     : root.row-data;
+            current_path : root.current-path;
+            path_crumbs  : root.path-crumbs;
+            synode-linked: root.synode-linked;
+
+            row-selected(row)     => { root.row-selected(row); }
+            row-double-click(row) => { root.row-double-click(row); }
+            breadcrumb-clicked(p) => { root.breadcrumb-clicked(p); }
+            upload                => { root.upload(); }
         }
     }
 }

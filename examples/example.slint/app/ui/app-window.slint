@@ -11,6 +11,7 @@ import { EdgeHealth } from "edge-health.slint";
 import { FileTable } from "file-table.slint";
 import { User } from "user.slint";
 import { UserDialog } from "./controls/user-dialog.slint";
+import { FileExplorer } from "file-explorer.slint";
 
 export { IDs, AppState, UserDialogState, UserProfile } from "app-state.slint";
 
@@ -147,34 +148,56 @@ min-width: 600px;
 
         if (AppState.model.menu_id == IDs.m_upload) : Rectangle {
           background: #202020;
-          FileTable {
+          // FileTable {
+          //   width: 100%; height: 100%;
+
+          //   row_data    : AppState.model.filelist;
+          //   current_path: AppState.model.current_pth;
+          //   path_crumbs : AppState.model.path_crumbs;
+
+          //   synode-linked: AppState.model.synode_linked;
+
+          //   init => { root.load_folder("."); }
+
+          //   row-double-click(row) => {
+          //     if (row.is-folder) {
+          //       debug("[App Window] callback, loading: " + row.fname);
+          //       root.load_folder(row.fullpath);
+          //     }
+          //   }
+
+          //   breadcrumb-clicked(pth) => {
+          //     debug("[App Window] breadcrumb clicked, loading: " + pth);
+          //     root.load_folder(pth);
+          //   }
+
+          //   row-selected(row) => {
+          //     if (!row.is-folder) {
+          //       debug("[App Window] callback, synching: " + row.fname);
+          //       root.select_file(row, row.iselected);
+          //     }
+          //   }
+
+          //   upload => { root.upload_files(); }
+          // }
+          FileExplorer {
             width: 100%; height: 100%;
-
-            row_data    : AppState.model.filelist;
-            current_path: AppState.model.current_pth;
-            path_crumbs : AppState.model.path_crumbs;
-
-            synode-linked: AppState.model.synode_linked;
 
             init => { root.load_folder("."); }
 
-            row-double-click(row) => {
-              if (row.is-folder) {
-                debug("[App Window] callback, loading: " + row.fname);
-                root.load_folder(row.fullpath);
-              }
-            }
-
-            breadcrumb-clicked(pth) => {
-              debug("[App Window] breadcrumb clicked, loading: " + pth);
+            known-path-selected(pth) => {
+              debug("[App Window] known path selected, loading: " + pth);
               root.load_folder(pth);
             }
 
+            row-double-click(row) => {
+              if (row.is-folder) { root.load_folder(row.fullpath); }
+            }
+
+            breadcrumb-clicked(pth) => { root.load_folder(pth); }
+
             row-selected(row) => {
-              if (!row.is-folder) {
-                debug("[App Window] callback, synching: " + row.fname);
-                root.select_file(row, row.iselected);
-              }
+              if (!row.is-folder) { root.select_file(row, row.iselected); }
             }
 
             upload => { root.upload_files(); }

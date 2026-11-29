@@ -1,4 +1,4 @@
-import { AppModel, UserDialogModel, UserProfileModel } from "models.slint";
+import { AppModel, UserDialogModel, UserProfileModel, ExplorerModel } from "models.slint";
 
 export global IDs {
     out property <string> m_home   : "home";
@@ -18,9 +18,10 @@ export global AppState {
     in-out property <AppModel> model: {
         window_title: "Anclient.slint",
         webview_status: "Webview not started",
-        syncing_status: ["Ready"],
-        filelist: [],
-        path_crumbs: [],
+        // syncing_status: ["Ready"],
+        // filelist: [],
+        // path_crumbs: [],
+        synfiles: nullptr,
 
         dlg_type: IDs.dlg_0
     };
@@ -67,4 +68,17 @@ export global UserProfile {
 
     callback model-changed(UserProfileModel);
     callback closing() -> bool;
+}
+
+export global ExplorerState {
+    in-out property <ExplorerModel> model: {
+
+        current-path : ".",
+        path-crumbs  : "",
+        synode-linked: "",
+        synching-state: [],
+
+        synfilelist: [],
+        knowpaths: null,
+    };
 }
