@@ -136,10 +136,10 @@ inline static bool bind_profile(UserProfileModel& p, const anson::DesktopSetting
     return refresh;
 }
 
-inline static void insert_status(slint::ComponentWeakHandle<App> weak_ui, std::string s) {
+inline static void insert_synstatus(slint::ComponentWeakHandle<App> weak_ui, std::string s) {
     slint::invoke_from_event_loop([weak_ui, s = std::move(s)]() {
         if (auto ui = weak_ui.lock()) {
-            auto data = (*ui)->global<AppState>().get_model();
+            auto data = (*ui)->global<ExplorerState>().get_model();
             auto status_model = data.syncing_status;
             auto vec_model = std::dynamic_pointer_cast<slint::VectorModel<slint::SharedString>>(status_model);
             if (vec_model) {
@@ -147,7 +147,7 @@ inline static void insert_status(slint::ComponentWeakHandle<App> weak_ui, std::s
                 while (vec_model->row_count() > 1024) {
                     vec_model->erase(vec_model->row_count() - 1);
                 }
-                (*ui)->global<AppState>().set_model(data);
+                (*ui)->global<ExplorerState>().set_model(data);
             }
         }
     });
@@ -155,7 +155,7 @@ inline static void insert_status(slint::ComponentWeakHandle<App> weak_ui, std::s
 
 inline static void insert_status(const slint::ComponentHandle<App>& ui, std::string s) {
     slint::ComponentWeakHandle<App> ui_weak = ui;
-    insert_status(ui_weak, s);
+    insert_synstatus(ui_weak, s);
 }
 
 /**

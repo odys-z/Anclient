@@ -21,7 +21,6 @@ export global AppState {
         // syncing_status: ["Ready"],
         // filelist: [],
         // path_crumbs: [],
-        synfiles: nullptr,
 
         dlg_type: IDs.dlg_0
     };
@@ -72,13 +71,12 @@ export global UserProfile {
 
 export global ExplorerState {
     in-out property <ExplorerModel> model: {
-
         current-path : ".",
-        path-crumbs  : "",
-        synode-linked: "",
-        synching-state: [],
+        path-crumbs  : [],
+        synode-linked: false,
+        syncing-status: ["Ready"],
 
         synfilelist: [],
-        knowpaths: null,
     };
+    callback model-changed(ExplorerModel);
 }

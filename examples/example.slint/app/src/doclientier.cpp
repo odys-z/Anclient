@@ -136,19 +136,19 @@ void AsynClienter::query_syncflags(const map<string, vector<LangExt::VarType>>& 
         } 
         catch (const SemanticException& e) {
             anerror(e.what());
-            insert_status(window_weak, e.what());
+            insert_synstatus(window_weak, e.what());
         } 
         catch (const AnsonException& e) {
             anerror(e.what());
-            insert_status(window_weak, e.what());
+            insert_synstatus(window_weak, e.what());
         }
         catch (const std::exception& e) {
             anerror(e.what());
-            insert_status(window_weak, e.what());
+            insert_synstatus(window_weak, e.what());
         }
         catch (...) {
             anerror("Caught unknown exception.");
-            insert_status(window_weak, "Caught unknown exception.");
+            insert_synstatus(window_weak, "Caught unknown exception.");
         }
     });
     query_thread.detach();

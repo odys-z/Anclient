@@ -25,7 +25,7 @@ bool Slingleton::load_settings(const string& settings_json, const JsonOpt& opts)
 void Slingleton::setup_doclientier(const slint::ComponentWeakHandle<App>& appwin, const JsonOpt* ctx) {
     AsynClienter::onErr = [appwin](MsgCode::Code c, const string& e, vector<string>args) {
         if (!instance->validsettings()) {
-            insert_status(appwin, e);
+            insert_synstatus(appwin, e);
         }
     };
 
@@ -42,9 +42,9 @@ void Slingleton::setup_doclientier(const slint::ComponentWeakHandle<App>& appwin
         instance->constates = connstates;
         slint::invoke_from_event_loop([appwin]() {
             if (auto app = appwin.lock()) {
-                auto data = (*app)->global<AppState>().get_model();
+                auto data = (*app)->global<ExplorerState>().get_model();
                 data.synode_linked = instance->constates.synlink == connect_state::online;
-                (*app)->global<AppState>().set_model(data);
+                (*app)->global<ExplorerState>().set_model(data);
             }});
     });
 }

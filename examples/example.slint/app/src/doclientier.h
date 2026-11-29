@@ -36,7 +36,7 @@ protected:
             anlog(rep.Body().m);
             string proc_report = format_proc_report(rep.Body());
             anlog(proc_report);
-            insert_status(window_weak, proc_report);
+            insert_synstatus(window_weak, proc_report);
         }
         else if (rep.code == MsgCode::Code::_sentinel_) {
             // show be the ws connection reports
@@ -46,7 +46,7 @@ protected:
             string clientpath_state = map2str(rep.Body().syncingPage.clientPaths, *client.jserv.jprotocol.ctx);
             string status_txt = std::format("on DocsResp, msg: {}\n    {}", rep.Body().m, clientpath_state);
             anlog(status_txt);
-            insert_status(window_weak, status_txt);
+            insert_synstatus(window_weak, status_txt);
             // Don't leave it in the status list only, where it is covered by the next message.
             show_dlg(window_weak, "Upload failed", upload_err_text(rep.Body()));
         }

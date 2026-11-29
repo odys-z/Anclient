@@ -3,8 +3,7 @@ import { UseIcons } from "@surrealism/use/index.slint";
 import { StandardButton } from "std-widgets.slint";
 
 import { PathItemData } from "models.slint";
-import { IDs, AppState, UserDialogState } from "app-state.slint";
-import { TableViewPage } from "./table_view_page.slint";
+// import { TableViewPage } from "./table_view_page.slint";
 import { CustomTableViewPage } from "./custom-table.slint";
 import { HomeForm } from "home.slint";
 import { EdgeHealth } from "edge-health.slint";
@@ -13,7 +12,8 @@ import { User } from "user.slint";
 import { UserDialog } from "./controls/user-dialog.slint";
 import { FileExplorer } from "file-explorer.slint";
 
-export { IDs, AppState, UserDialogState, UserProfile } from "app-state.slint";
+// import { IDs, AppState, UserDialogState, ExplorerState } from "app-state.slint";
+export { IDs, AppState, UserDialogState, UserProfile, ExplorerState } from "app-state.slint";
 
 export component App inherits Window {
   default-font-family: "Microsoft YaHei UI";
@@ -183,6 +183,11 @@ min-width: 600px;
           FileExplorer {
             width: 100%; height: 100%;
 
+            row-data     : ExplorerState.model.synfilelist;
+            current-path : ExplorerState.model.current-path;
+            path-crumbs  : ExplorerState.model.path-crumbs;
+            synode-linked: ExplorerState.model.synode-linked;
+
             init => { root.load_folder("."); }
 
             known-path-selected(pth) => {
@@ -231,7 +236,7 @@ min-width: 600px;
           padding-top: 1pt;
           padding-left: 12pt;
           STag{
-            text: AppState.model.syncing_status[0];
+            text: ExplorerState.model.syncing-status[0];
             font-color: #ff0;
             clicked => { popup.open(); }
           }
@@ -247,8 +252,8 @@ min-width: 600px;
         padding: 12px;
         alignment: center;
         
-        for i in Math.min(15, AppState.model.syncing-status.length): Text {
-            text: AppState.model.syncing-status[i];
+        for i in Math.min(15, ExplorerState.model.syncing-status.length): Text {
+            text: ExplorerState.model.syncing-status[i];
             font-size: 14px;
             color: #ff0;
         }

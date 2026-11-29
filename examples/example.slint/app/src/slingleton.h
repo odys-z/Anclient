@@ -151,7 +151,7 @@ namespace anson {
         [this](AnsonResp& resp) {
             RegistResp& r = static_cast<RegistResp&>(resp); // no copy
             anlog("asyquery_orgdoms() resp: "s + r.toBlock(registry_opts));
-            insert_status(window_weak, std::format("Loaded org: {}", r.diction.org.orgId));
+            insert_synstatus(window_weak, std::format("Loaded org: {}", r.diction.org.orgId));
             on_org_domains(r); },
         [this](MsgCode::Code c, const string& e, const vector<string>& args) {
             AsynClienter::onErr(c, e, args);          // keep the log line

@@ -152,11 +152,11 @@ int main(int argc, char **argv) {
             }
 
             {
-                auto data = ui->global<AppState>().get_model();
-                data.filelist = table_model;
-                data.current_pth = pth;
+                auto data = ui->global<ExplorerState>().get_model();
+                data.synfilelist = table_model;
+                data.current_path = pth;
                 data.path_crumbs = crumbs_model;
-                ui->global<AppState>().set_model(data);
+                ui->global<ExplorerState>().set_model(data);
             }
 
             ui->invoke_query_syncflags();
@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
     });
 
     ui->on_query_syncflags([&]() {
-        fs::path root = fs::absolute(fs::path{string{ui->global<AppState>().get_model().current_pth}});
+        fs::path root = fs::absolute(fs::path{string{ui->global<ExplorerState>().get_model().current_path}});
 
         map<string, vector<LangExt::VarType>> pthpage{};
         try {
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
                 // this response: drop it, the follow-up query for the new folder is pending.
                 slint::invoke_from_event_loop([ui_weak, &slingle, qried = root.string()]() {
                     if (auto handle = ui_weak.lock()) {
-                        fs::path now = fs::absolute(fs::path{string{(*handle)->global<AppState>().get_model().current_pth}});
+                        fs::path now = fs::absolute(fs::path{string{(*handle)->global<ExplorerState>().get_model().current_path}});
                         if (now.string() != qried) {
                             anlog("Dropping sync-flags of a folder already left: " + qried);
                             slingle.dequeue_synode();
@@ -230,8 +230,8 @@ int main(int argc, char **argv) {
             return;
         }
 
-        auto data = ui->global<AppState>().get_model();
-        auto filelist = std::dynamic_pointer_cast<slint::VectorModel<PathItemData>>(data.filelist);
+        auto data = ui->global<ExplorerState>().get_model();
+        auto filelist = std::dynamic_pointer_cast<slint::VectorModel<PathItemData>>(data.synfilelist);
 
         if (filelist) {
             std::size_t count = filelist->row_count();
@@ -268,11 +268,11 @@ int main(int argc, char **argv) {
             }
 
             // filelist rows were mutated in place on the same model instance
-            // referenced by data.filelist, but we still round-trip through
+            // referenced by data.synfilelist, but we still round-trip through
             // set_model() (matching the original set_filelist(filelist) call)
-            // in case something downstream relies on AppState.model-changed firing.
-            data.filelist = filelist;
-            ui->global<AppState>().set_model(data);
+            // in case something downstream relies on ExplorerState.model-changed firing.
+            data.synfilelist = filelist;
+            ui->global<ExplorerState>().set_model(data);
         }
     });
 
@@ -343,7 +343,7 @@ int main(int argc, char **argv) {
             (*app)->global<UserProfile>().set_model(p);
         }
         anlog("saved: "s + settings_path);
-        insert_status(ui_weak, "Saved! "s + msg);
+        insert_synstatus(ui_weak, "Saved! "s + msg);
     };
 
     ui->on_save_userinfo([&ui, &ui_weak, &slingle, commit_settings]() {
@@ -427,7 +427,7 @@ int main(int argc, char **argv) {
                         // network thread -> UI thread
                         slint::invoke_from_event_loop([ui_weak, s, m, devid, devname, commit_settings]() {
                             if (devid.empty()) {
-                                insert_status(ui_weak, "Device registered, but the synode returned no device id. Settings are not saved.");
+                                insert_synstatus(ui_weak, "Device registered, but the synode returned no device id. Settings are not saved.");
                                 return;
                             }
                             DesktopSettings s2 {s};
@@ -440,7 +440,7 @@ int main(int argc, char **argv) {
                     }, [ui_weak, temp_doclientier](MsgCode::Code c, const string& e, const vector<string> &a) {
                         AsynClienter::onErr(c, e, a);
                         // e.g. "Device, xxx, already exists in org." - was only logged before
-                        insert_status(ui_weak, "Failed to register device: "s + e);
+                        insert_synstatus(ui_weak, "Failed to register device: "s + e);
                     });
             }
             else {
@@ -455,13 +455,19 @@ int main(int argc, char **argv) {
     });
 
     // Design Notes: call for a post load event callback API.
-    // Tip: data.syncing_status in slint model is backed as an immutable field
     auto data = ui->global<AppState>().get_model();
     data.window_title = "Portfolio Desktop";
     data.enable_vol = slingle.has_synode_vol();
-    data.syncing_status = std::make_shared<slint::VectorModel<slint::SharedString>>(
-        std::vector<slint::SharedString>{"Ready"});
     ui->global<AppState>().set_model(data);
+
+    // Tip: syncing_status's default in slint is backed as an immutable array,
+    // replace it with a VectorModel so that insert_status() can insert in place.
+    {
+        auto explorer = ui->global<ExplorerState>().get_model();
+        explorer.syncing_status = std::make_shared<slint::VectorModel<slint::SharedString>>(
+            std::vector<slint::SharedString>{"Ready"});
+        ui->global<ExplorerState>().set_model(explorer);
+    }
 
     slint::invoke_from_event_loop([&ui, &slingle]() {
         auto appstat = ui->global<AppState>().get_model();

@@ -75,9 +75,9 @@ export struct DesknownPaths {
 
 export struct ExplorerModel {
     current-path : string,
-    path-crumbs  : string,
-    synode-linked: string,
-    synching-state: [string],
+    path-crumbs  : [PathItemData], // current-path segments, computed by the host (App::on_load_folder)
+    synode-linked: bool,
+    syncing-status: [string],
 
     synfilelist: [PathItemData],
     knowpaths: DesknownPaths
@@ -94,8 +94,7 @@ export struct AppModel {
     // current_pth: string,
     // filelist: [PathItemData],
     // path_crumbs: [PathItemData], // current_pth segments
-    synfiles: ExplorerModel,
+    // synode_linked: bool, // moved into ExplorerModel
 
     enable_vol: bool,
-    synode_linked: bool,
 }
