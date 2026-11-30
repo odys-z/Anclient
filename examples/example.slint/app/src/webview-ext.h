@@ -1,6 +1,8 @@
 #pragma once
 
+#include <condition_variable>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include "helper.h"
 
@@ -60,38 +62,6 @@ inline void set_webview_visible(webview::webview* wv, bool visible) {
 #endif
 }
 
-/**
- * Ensures the webview is initialized, sized correctly, and visible.
- * 
- * @param app The Slint application window component pointer
- * @param wv  Reference to the persistent webview unique_ptr
- * @param url The target address to load on initial creation
-std::unique_ptr<webview::webview>& show_and_align_webview(App* app,
-        std::unique_ptr<webview::webview>& wv, const std::string& url) {
-    if (!app) return wv;
-
-    // 1. Fetch layout constraints dynamically from the Slint component
-    int x = static_cast<int>(app->get_web_x());
-    int y = static_cast<int>(app->get_web_y());
-    int w = static_cast<int>(app->get_web_width());
-    int h = static_cast<int>(app->get_web_height());
-
-    if (!wv) {
-        auto slint_win_handle = app->window().window_handle();
-        HWND hwnd = *reinterpret_cast<HWND*>(&slint_win_handle);
-        void* native_win_handle = static_cast<void*>(hwnd);
-        
-        // Inject structural initialization bindings safely
-        wv->init("window.addEventListener('DOMContentLoaded', () => { if(typeof foo === 'function') foo(); });");
-        wv->navigate(url);
-    } 
-    wv->set_size(w, h, WEBVIEW_HINT_NONE);
-    set_webview_visible(wv.get(), true);
-
-    return wv;
-}
- */
-
 inline void set_webview_status(const slint::ComponentWeakHandle<App>& weak_ui, const char* status) {
     slint::invoke_from_event_loop([weak_ui, status]() {
         if (auto ui = weak_ui.lock()) {
@@ -103,15 +73,7 @@ inline void set_webview_status(const slint::ComponentWeakHandle<App>& weak_ui, c
 }
 
 /**
- * Owns the album webview window and its thread.
- *
- * The webview runs its own event loop (GTK on Linux, Win32/WebView2 on Windows), so it must not run
- * on the Slint event loop thread: on Linux, w.run() inside a Slint callback blocks Slint's winit loop
- * until the webview closes, and the main window stops responding. Everything about the webview,
- * from construction to destruction, happens on the worker thread; other threads reach it only through
- * webview::dispatch().
- *
- * At most one window: open() raises the existing window instead of opening a second one.
+ * Owns the album webview window and the thread it runs on.
  */
 class WebviewHost {
 public:
@@ -122,28 +84,33 @@ public:
     ~WebviewHost() { close(); }
 
     /**
-     * Opens the album window, or raises it if it is already open (or still opening).
-     * Returns at once. Call on the Slint event loop thread.
+     * Opens the album window, or raises it if it is already open. Returns at once.
+     * Call on the Slint event loop thread.
      */
     void open(slint::ComponentWeakHandle<App> weak_ui, anson::DesktopSettings settings) {
         std::lock_guard lk(m);
+        if (shutdown)
+            return;
         if (state != State::closed) {
-            // if (wv) wv->dispatch([w = wv] { raise(w); });
+            if (wv) wv->dispatch([w = wv] { raise(w); });
             return;
         }
-        if (worker.joinable()) worker.join();   // the previous window's thread, already finished
-        close_requested = false;
+        request = Request{weak_ui, std::move(settings)};
         state = State::opening;
-        worker = std::jthread([this, weak_ui, s = std::move(settings)] { run(weak_ui, s); });
+        if (!worker.joinable())
+            worker = std::jthread([this] { loop(); });
+        cv.notify_one();
     }
 
-    /** Closes the window, if any, and waits for its thread. Never call it on the webview thread. */
+    /** Closes the window, if any, and stops the webview thread. Final: open() does nothing afterwards. */
     void close() {
         {
             std::lock_guard lk(m);
-            close_requested = true;
+            shutdown = true;
+            request.reset();
             if (wv) wv->dispatch([w = wv] { w->terminate(); });
         }
+        cv.notify_one();
         if (worker.joinable()) worker.join();
     }
 
@@ -154,28 +121,54 @@ public:
 
 private:
     enum class State { closed, opening, open };
+    struct Request {
+        slint::ComponentWeakHandle<App> weak_ui;
+        anson::DesktopSettings settings;
+    };
 
     std::mutex m;
+    std::condition_variable cv;
     State state = State::closed;
+    std::optional<Request> request;
+    bool shutdown = false;
     /** Valid only while state == open; guarded by m. */
     webview::webview* wv = nullptr;
-    bool close_requested = false;
     std::jthread worker;
 
-    /** Brings the window to the front. Runs on the webview thread. */
+    /**
+     * Brings the window to the front. Runs on the webview thread.
+     */
     static void raise(webview::webview* w) {
         auto h = w->window();
         if (!h.ok() || !h.value()) return;
-        void* handle = h.value();
 #if defined(_WIN32)
-        HWND hwnd = static_cast<HWND>(handle);
+        HWND hwnd = static_cast<HWND>(h.value());
         if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
         SetForegroundWindow(hwnd);
-#elif defined(__APPLE__)
-        ((void (*)(id, SEL, id))objc_msgSend)((id)handle, sel_registerName("makeKeyAndOrderFront:"), nullptr);
 #elif defined(__linux__) || defined(__unix__)
-        gtk_window_present(GTK_WINDOW(handle));
+        GtkWindow* win = GTK_WINDOW(h.value());
+        gtk_window_deiconify(win);                                   // un-minimize, if it was
+        if (GdkWindow* gw = gtk_widget_get_window(GTK_WIDGET(win)))
+            gdk_window_raise(gw);                                    // stacking order only, no focus request
 #endif
+    }
+
+    /** The webview thread: runs one window at a time until close(). */
+    void loop() {
+        for (;;) {
+            Request req;
+            {
+                std::unique_lock lk(m);
+                cv.wait(lk, [this] { return shutdown || request.has_value(); });
+                if (shutdown) {
+                    state = State::closed;
+                    return;
+                }
+                req = std::move(*request);
+                request.reset();
+            }
+            run(req.weak_ui, req.settings);
+        }
     }
 
     void run(slint::ComponentWeakHandle<App> weak_ui, const anson::DesktopSettings& settings) {
@@ -219,7 +212,7 @@ private:
                 std::lock_guard lk(m);
                 wv = &w;
                 state = State::open;
-                if (close_requested)            // close() came while the window was being created
+                if (shutdown)                   // close() came while the window was being created
                     w.dispatch([&w] { w.terminate(); });
             }
             set_webview_status(weak_ui, "webview window is active.");
