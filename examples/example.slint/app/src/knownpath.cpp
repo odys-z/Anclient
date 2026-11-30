@@ -1,8 +1,10 @@
 #include "knownpath.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
+#include <vector>
 
 #include <io/odysz/anson.h>
 
@@ -121,6 +123,51 @@ DesknownPaths collect_known_paths(bool require_exists) {
 }
 #endif
 
+#ifndef _WIN32
+namespace {
+
+/** /proc/self/mounts escapes space, tab, newline and backslash as \ooo. */
+std::string unescape_mount(const std::string& s) {
+    const auto is_octal = [](char c) { return c >= '0' && c <= '7'; };
+    std::string out;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '\\' && i + 3 < s.size() && is_octal(s[i+1]) && is_octal(s[i+2]) && is_octal(s[i+3])) {
+            out += static_cast<char>(std::stoi(s.substr(i + 1, 3), nullptr, 8));
+            i += 3;
+        } else out += s[i];
+    }
+    return out;
+}
+
+bool starts_with_dir(const std::string& p, const std::string& dir) {
+    return p.size() > dir.size() && p.compare(0, dir.size(), dir) == 0;
+}
+
+} // namespace
+
+std::vector<Volume> list_volumes() {
+    std::vector<Volume> out{{"/", "File System", "Local"}};
+    std::error_code ec;
+#ifdef __APPLE__
+    for (const auto& e : fs::directory_iterator("/Volumes", ec)) {
+        if (e.is_symlink(ec)) continue;   // the boot volume links to "/"
+        if (e.is_directory(ec)) out.push_back({e.path().string(), e.path().filename().string(), "Removable"});
+    }
+#else
+    std::ifstream in("/proc/self/mounts");
+    for (std::string device, mnt, rest; in >> device >> mnt && std::getline(in, rest); ) {
+        mnt = unescape_mount(mnt);
+        if (!(starts_with_dir(mnt, "/media/") || starts_with_dir(mnt, "/run/media/") || starts_with_dir(mnt, "/mnt/")))
+            continue;
+        if (std::find_if(out.begin(), out.end(), [&](const Volume& v) { return v.path == mnt; }) != out.end())
+            continue;
+        out.push_back({mnt, fs::path(mnt).filename().string(), starts_with_dir(mnt, "/mnt/") ? "Local" : "Removable"});
+    }
+#endif
+    return out;
+}
+#endif
+
 // The Quick Access drawer
 
 namespace {
@@ -171,8 +218,25 @@ void load_quick_access(ExplorerModel& explorer) {
     k.music            = kp.music;
     k.video            = kp.video;
 
+    load_drives(explorer);
     explorer.favorites = rows_of(favorites());
     explorer.history   = rows_of(history());
+}
+
+void load_drives(ExplorerModel& explorer) {
+    auto rows = std::make_shared<slint::VectorModel<PathItemData>>();
+    for (const auto& v : list_volumes())
+        rows->push_back(PathItemData {
+            .is_folder = true,
+            .indent = {},
+            .fname{v.label},
+            .size = "",
+            .type{v.kind},
+            .fullpath{v.path},
+            .iselected = false,
+            .syncicon = SyncingIcon::Invisible,
+            .kind = FileKind::Folder});
+    explorer.drives = rows;
 }
 
 bool add_favorite(ExplorerModel& explorer, const std::string& path) {
@@ -181,8 +245,8 @@ bool add_favorite(ExplorerModel& explorer, const std::string& path) {
     return true;
 }
 
-void add_history(ExplorerModel& explorer, const std::string& path) {
-    history().push_front(path);
+void add_history(ExplorerModel& explorer, const std::vector<std::string>& folders) {
+    history().push_front(folders);
     explorer.history = rows_of(history());
 }
 

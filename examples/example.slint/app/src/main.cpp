@@ -50,6 +50,11 @@ int main(int argc, char **argv) {
         auto explorer = ui->global<ExplorerState>().get_model();
         if (add_favorite(explorer, string{path})) ui->global<ExplorerState>().set_model(explorer);
     });
+    ui->on_refresh_drives([&]() {
+        auto explorer = ui->global<ExplorerState>().get_model();
+        load_drives(explorer);
+        ui->global<ExplorerState>().set_model(explorer);
+    });
 
     ui->window().set_maximized(false);
 
@@ -176,7 +181,6 @@ int main(int argc, char **argv) {
                 data.current_path = pth;
                 data.path_crumbs = crumbs_model;
                 data.media_count = media_count;
-                add_history(data, string{pth});   // the folder is open: the latest of the history
                 ui->global<ExplorerState>().set_model(data);
             }
 
@@ -272,15 +276,20 @@ int main(int argc, char **argv) {
     });
 
     // Upload confirmed: files unchecked in the list leave the selection (and lose their mark if they
-    // are in the folder shown); the others are uploaded.
+    // are in the folder shown); the others are uploaded, and their folders go into the history.
     ui->on_confirm_upload([&]() {
         auto data = ui->global<ExplorerState>().get_model();
         if (!data.upload_list) return;
 
+        std::vector<string> folders;   // of the checked rows, in list order; add_history() drops duplicates
         for (std::size_t i = 0; i < data.upload_list->row_count(); ++i) {
             auto row = data.upload_list->row_data(i);
-            if (!row || row->iselected) continue;
+            if (!row) continue;
             const string path{row->fullpath};
+            if (row->iselected) {
+                folders.push_back(fs::path{path}.parent_path().string());
+                continue;
+            }
             fileselection.erase(path);
 
             if (data.synfilelist)
@@ -295,6 +304,10 @@ int main(int argc, char **argv) {
             insert_synstatus(ui, "Nothing to upload.");
             return;
         }
+
+        add_history(data, folders);
+        ui->global<ExplorerState>().set_model(data);
+
         slingle.doclientier->push_files(fileselection);
     });
 

@@ -44,6 +44,24 @@ public:
         save();
     }
 
+    /**
+     * Moves the paths to the top, in their order (the first ends up the latest), adding the new ones,
+     * drops the oldest beyond max_items, and saves once. Duplicates and empty paths are skipped.
+     */
+    void push_front(const std::vector<std::string>& batch) {
+        std::vector<std::string> top;
+        for (const auto& p : batch)
+            if (!p.empty() && std::find(top.begin(), top.end(), p) == top.end()) top.push_back(p);
+        if (top.empty()) return;
+        if (paths.size() >= top.size() && std::equal(top.begin(), top.end(), paths.begin())) return;
+
+        std::erase_if(paths, [&top](const std::string& p) {
+            return std::find(top.begin(), top.end(), p) != top.end(); });
+        paths.insert(paths.begin(), top.begin(), top.end());
+        trim_back();
+        save();
+    }
+
 private:
     void trim_back() {
         if (max_items > 0 && paths.size() > max_items) paths.resize(max_items);

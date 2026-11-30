@@ -107,11 +107,17 @@ export struct ExplorerModel {
 
     // Quick Access drawer
     knowpaths   : DesknownPaths,
-    /** Favorite folders and recently opened folders (at most 20), kept by the host; fname: folder name. */
+    /** Favorite folders and the folders of recent uploads (at most 20), kept by the host; fname: folder name. */
     favorites      : [PathItemData],
     history        : [PathItemData],
     favorites-open : bool,
     history-open   : bool,
+    /**
+     * The disk volumes (drive letters on Windows, mount points elsewhere), refreshed by the host when
+     * opened; type: "Local", "Removable", "Network" or "CD", for the icon.
+     */
+    drives         : [PathItemData],
+    drives-open    : bool,
     /** If not empty, shown in the drawer instead of the entries built from knowpaths. */
     drawer-items: [PathItemData],
 
