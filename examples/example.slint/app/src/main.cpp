@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
     ui->window().set_maximized(false);
     fit_to_work_area(*ui);   // the initial size, within the screen minus the taskbar
 
-    std::unique_ptr<webview::webview> wv = nullptr;
+    WebviewHost album_view;   // the album webview window, on its own thread
 
     ui->on_menu_changed([&](slint::SharedString page_ix) {
         std::string menu_id = string{page_ix};
@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
         }
 
         if (menu_id == menu_album) {
-            launch_webview_window(ui, slingle.appsettings);
+            album_view.open(ui_weak, slingle.appsettings);   // returns at once; raises an open window
         }
         else if (menu_id == menu_volume) {
             anlog("Launching volume explorer");
@@ -633,6 +633,7 @@ int main(int argc, char **argv) {
     } catch(runtime_error e) {
         anerror(e.what());
     }
+    album_view.close();           // close the webview window and join its thread
     slingle.thumbnailer.reset();  // stop and join the preview worker while Slint is still up
     slingle.viewer.reset();       // and the viewer's
     slingle.agentController->stop_agent();
