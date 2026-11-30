@@ -18,6 +18,7 @@
 #include "helper.h"
 #include "knownpath.h"
 #include "thumbnailer.h"
+#include "window_fit.h"
 #include "router.h"
 
 int main(int argc, char **argv) {
@@ -57,6 +58,7 @@ int main(int argc, char **argv) {
     });
 
     ui->window().set_maximized(false);
+    fit_to_work_area(*ui);   // the initial size, within the screen minus the taskbar
 
     std::unique_ptr<webview::webview> wv = nullptr;
 
@@ -129,16 +131,21 @@ int main(int argc, char **argv) {
             fs::directory_iterator syncpage = fs::directory_iterator(root);
             for (const auto& entry : syncpage) {
                 std::string type = entry.is_directory() ? "Folder" : (entry.is_regular_file() ? "File" : "Other");
+                // A folder this user can't list: marked, as opening it would fail.
+                std::error_code denied_ec;
+                const bool denied = entry.is_directory() && (fs::directory_iterator(entry.path(), denied_ec), bool(denied_ec));
                 PathItemData row {
                     .is_folder = entry.is_directory(),
                     .indent = {},
                     .fname{entry.path().filename().string()},
-                    .size{entry.is_regular_file() ? std::to_string(entry.file_size()) : "-"},
+                    .size{denied ? "No permission" : entry.is_regular_file() ? std::to_string(entry.file_size()) : "-"},
                     .type{type},
                     .fullpath{entry.path().string()},
                     .iselected = fileselection.find(string{row.fullpath}) != fileselection.end(),
                     .syncicon = SyncingIcon::Invisible,
-                    .kind = file_kind(entry.path(), entry.is_directory())};
+                    .kind = file_kind(entry.path(), entry.is_directory()),
+                    .thumb = {},
+                    .denied = denied};
 
                 if (row.kind == FileKind::Image || row.kind == FileKind::Video || row.kind == FileKind::Audio)
                     media_count++;
@@ -195,7 +202,11 @@ int main(int argc, char **argv) {
 
             ui->invoke_query_syncflags();
         } catch (const fs::filesystem_error& e) {
+            // e.g. a folder without permission, from the favorites, the history or a drive without media
             anerror("Filesystem error: "s + e.what());
+            insert_synstatus(ui_weak, e.code() == std::errc::permission_denied
+                ? "No permission to open " + string{pth}
+                : "Cannot open " + string{pth} + ": " + e.code().message());
         }
     });
 

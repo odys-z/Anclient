@@ -30,6 +30,8 @@ add_executable(${PROJECT_NAME}
     src/webview-ext.h
     src/thumbnailer.h
     src/thumbnailer.cpp
+    src/window_fit.h
+    src/window_fit.cpp
 )
 
 # The exe icon (Explorer, the Start Menu shortcuts, the taskbar), from the Portfolio album icon.

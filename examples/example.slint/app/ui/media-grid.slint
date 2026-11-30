@@ -129,12 +129,14 @@ component MediaTile {
         // else a fixed icon per kind
         if root.item.thumb.width == 0 : Image {
             vertical-stretch: 1;
-            source: root.item.kind == FileKind.folder ? @image-url("@surrealism/icons/folder-open.svg")
+            source: root.item.denied ? @image-url("@surrealism/icons/forbid.svg")
+                  : root.item.kind == FileKind.folder ? @image-url("@surrealism/icons/folder-open.svg")
                   : root.item.kind == FileKind.image  ? @image-url("@surrealism/icons/image-files.svg")
                   : root.item.kind == FileKind.video  ? @image-url("@surrealism/icons/video-file.svg")
                   : root.item.kind == FileKind.audio  ? @image-url("@surrealism/icons/audio-file.svg")
                   : @image-url("@surrealism/icons/file-text.svg");
-            colorize: root.item.kind == FileKind.folder ? #e5ffff
+            colorize: root.item.denied ? #e06c6c
+                    : root.item.kind == FileKind.folder ? #e5ffff
                     : root.item.kind == FileKind.doc ? #9ab : #7fd7ff;
             image-fit: contain;
         }

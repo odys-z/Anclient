@@ -98,6 +98,9 @@ export component FileTable {
             return @image-url("@surrealism/icons/link-left.svg");
         }
 
+        if ("denied" == idx) {
+            return @image-url("@surrealism/icons/forbid.svg");
+        }
         if ("prv" == idx) {
             return @image-url("imgs/lock.svg");
         }
@@ -234,7 +237,8 @@ export component FileTable {
                         }
 
                         if (row.is-folder) : Image {
-                            source: root.icons("d");
+                            source: row.denied ? root.icons("denied") : root.icons("d");
+                            colorize: row.denied ? #e06c6c : transparent;
                             width: 14pt; height: 14pt;
                         }
 
@@ -253,7 +257,7 @@ export component FileTable {
                     }
 
                     Text { width: root.type-width; color: #ccc; text: row.type; vertical-alignment: center; overflow: elide; }
-                    Text { width: root.size-width; color: #ccc; text: row.size; vertical-alignment: center; overflow: elide; }
+                    Text { width: root.size-width; color: row.denied ? #e06c6c : #ccc; text: row.size; vertical-alignment: center; overflow: elide; }
                     Rectangle { horizontal-stretch: 1; }
                 }
             }
