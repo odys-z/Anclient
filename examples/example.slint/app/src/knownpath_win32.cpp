@@ -105,7 +105,9 @@ std::vector<Volume> list_volumes() {
                          : type == DRIVE_REMOVABLE ? "Removable"
                          : type == DRIVE_CDROM     ? "CD"
                          :                           "Local";   // fixed disks, RAM disks
-        out.push_back({ letter + "/", name + " (" + letter + ")", kind });
+        out.push_back({.path=letter + "/",
+                       .label=name + " (" + letter + ")",
+                       .kind=kind });
     }
 
     SetThreadErrorMode(old_mode, nullptr);
