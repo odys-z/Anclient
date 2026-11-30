@@ -69,6 +69,8 @@ export struct PathItemData {
     kind     : FileKind,
     /** Preview of an image, set by the host's thumbnail worker; empty (width 0) until ready. */
     thumb    : image,
+    /** A folder this user may not open (no permission): shown with a forbidden icon. */
+    denied   : bool,
 }
 
 export struct DesknownPaths {

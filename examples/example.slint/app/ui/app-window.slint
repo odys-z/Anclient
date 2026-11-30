@@ -18,10 +18,16 @@ export component App inherits Window {
   default-font-family: "Microsoft YaHei UI";
   // Resizable and maximizable: the window opens at its preferred size.
   // (A fixed width/height would keep the content at 1024 x 600 in a maximized window.)
-  preferred-width:  1280px;
-  preferred-height: 920px;
-  min-width: 800px;
-  min-height: 600px;
+  /** The size the window opens at; the host shrinks it to the screen's work area (window_fit.h). */
+  out property <length> initial-width:  1280px;
+  out property <length> initial-height: 920px;
+  /** The minimum size; the host lowers it on a work area smaller than this. */
+  in-out property <length> min-win-width:  800px;
+  in-out property <length> min-win-height: 600px;
+  preferred-width:  root.initial-width;
+  preferred-height: root.initial-height;
+  min-width:  root.min-win-width;
+  min-height: root.min-win-height;
 
   title: AppState.model.window_title;
   icon: @image-url("../res/album.png");
