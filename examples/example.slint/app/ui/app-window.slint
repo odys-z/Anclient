@@ -57,6 +57,8 @@ export component App inherits Window {
   callback select_range(int, int);
   /** A folder to add to the favorites of the explorer's drawer (ExplorerState.favorites). */
   callback add_favorite(string);
+  /** The explorer's Drives group was opened: list the volumes again (ExplorerState.drives). */
+  callback refresh_drives();
 
   // edge-health
   callback echows(string);
@@ -170,6 +172,7 @@ export component App inherits Window {
             view-file(row) => { root.view_file(row); }
             select-range(from, to) => { root.select_range(from, to); }
             add-favorite(path) => { root.add_favorite(path); }
+            refresh-drives => { root.refresh_drives(); }
 
             breadcrumb-clicked(pth) => { root.load_folder(pth); }
 

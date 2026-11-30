@@ -125,6 +125,8 @@ export component FileExplorer inherits Rectangle {
     callback select-range(int, int);
     /** "Add to Favorites" chosen on a folder: the host appends it to the favorites. */
     callback add-favorite(/* fullpath */ string);
+    /** The Drives group was opened: the host lists the volumes again (a disk may be plugged in). */
+    callback refresh-drives();
 
     private property <DesknownPaths> knowpaths: ExplorerState.model.knowpaths;
     private property <string> current-path: ExplorerState.model.current-path;
@@ -288,6 +290,28 @@ export component FileExplorer inherits Rectangle {
                             clicked => { root.known-path-selected(item.fullpath); }
                         }
 
+                        // the disk volumes, to switch to another drive
+                        DrawerGroup {
+                            text: @tr("Drives");
+                            icon: @image-url("@surrealism/icons/hard-disk.svg");
+                            open: ExplorerState.model.drives-open;
+                            clicked => {
+                                ExplorerState.model.drives-open = !ExplorerState.model.drives-open;
+                                if (ExplorerState.model.drives-open) { root.refresh-drives(); }
+                            }
+                        }
+                        for item in ExplorerState.model.drives-open ? ExplorerState.model.drives : [] : DrawerEntry {
+                            item: item;
+                            indent: 16px;
+                            // type: the volume's kind, see anson::Volume
+                            icon: item.type == "Removable" ? @image-url("@surrealism/icons/usb-memory-stick.svg")
+                                : item.type == "Network"   ? @image-url("@surrealism/icons/network-drive.svg")
+                                : item.type == "CD"        ? @image-url("@surrealism/icons/cd.svg")
+                                :                            @image-url("@surrealism/icons/hard-disk.svg");
+                            current-path: ExplorerState.model.current-path;
+                            clicked => { root.known-path-selected(item.fullpath); }
+                        }
+
                         // favorites: added with a right click on a folder
                         DrawerGroup {
                             text: @tr("Favorites");
@@ -311,7 +335,7 @@ export component FileExplorer inherits Rectangle {
                             clicked => { root.known-path-selected(item.fullpath); }
                         }
 
-                        // the last opened folders
+                        // the folders of the last confirmed uploads
                         DrawerGroup {
                             text: @tr("History");
                             icon: @image-url("@surrealism/icons/history.svg");
