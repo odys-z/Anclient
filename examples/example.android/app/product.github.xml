@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The template of src/main/res/values/product.xml (not committed, **/product.xml): the product's
+     servers, referred to by res/values/strings.xml. Copied there by jserv-album/tasks.py config if it is
+     missing, e.g. in the CI, with the urls of the deploy config's jserv_port and web_port; a machine's own
+     product.xml is kept. Kept out of res/, where it would define the strings twice. -->
+<resources>
+    <string name="product_jserv_default" translatable="false">http://127.0.0.1:8965/jserv-album</string>
+    <string name="product_jserv_name0"   translatable="false">test hub</string>
+    <string name="prod_jserv_ir"         translatable="false">http://127.0.0.1:8965/jserv-album</string>
+    <string name="prod_jserv_name_ir"    translatable="false">test hub</string>
+    <string name="product_landing"       translatable="false">http://127.0.0.1:8964</string>
+</resources>
