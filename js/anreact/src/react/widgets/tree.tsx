@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import Checkbox from '@mui/material/Checkbox';
 import Typography from '@mui/material/Typography';
-import SvgIcon from '@mui/material/SvgIcon';
+import SvgIcon, { SvgIconProps } from '@mui/material/SvgIcon';
 import { Drafts, Inbox, Send, ExpandLess, ExpandMore, Sms } from '@mui/icons-material';
 import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import PinDropOutlined from '@mui/icons-material/PinDropOutlined';
@@ -14,12 +14,12 @@ import Wallpaper from '@mui/icons-material/Wallpaper';
 import MovieRounded from '@mui/icons-material/MovieRounded';
 import FavoriteBorderOutlined from '@mui/icons-material/FavoriteBorderOutlined';
 
-import { type AnTreeIconsType, AnTreeNode, type AnlistColAttrs, type IndentName, type IndentIcons, defltIcons, toBool } from '@anclient/semantier';
+import { type AnTreeIconsType, AnTreeNode, type AnlistColAttrs, type IndentName, type IndentIcons, defltIcons, toBool, AnsonValue } from '@anclient/semantier';
 import { type Comprops, CrudCompW } from "../crud";
 import type { ClassNames, CompOpts, Media } from "../anreact";
 import type { AnTablistProps } from "./table-list";
 
-export const AnTreeIcons = {
+export const AnTreeIcons: Record<string, React.JSX.Element> = {
 	expand: <ExpandMore style={{verticalAlign: 'middle'}} />,
 	collapse: <ExpandLess style={{verticalAlign: 'middle'}} />,
 	"menu-lv0": <Send color="primary" style={{verticalAlign: 'middle'}} />,
@@ -45,7 +45,7 @@ export const AnTreeIcons = {
 	"b": <FavoriteBorderOutlined color="primary" style={{verticalAlign: 'middle', height: '1.5em', fontSize: '1.333333em'}} />,
 };
 
-function NIcon(props) {
+function NIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="" />
@@ -53,7 +53,7 @@ function NIcon(props) {
   );
 }
 
-function FIcon(props) {
+function FIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M11.5 24 h1 v-11.5 h 11.5 v-1 h-12.5z M8 8 h8 v8 h-8z"/>
@@ -61,7 +61,7 @@ function FIcon(props) {
   );
 }
 
-function LIcon(props) {
+function LIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M24 12.5 v-1 h-11.5 v-11.5 h-1 v12.5z"/>
@@ -69,7 +69,7 @@ function LIcon(props) {
   );
 }
 
-function _Icon(props) {
+function _Icon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M 24 12.5 v-1 h-24 v1 h24z"/>
@@ -77,7 +77,7 @@ function _Icon(props) {
   );
 }
 
-function TIcon(props) {
+function TIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M11.5 24 h1 v-11.5 h11.5 v-1 h-24 v1 h11.5z" />
@@ -90,7 +90,7 @@ function TIcon(props) {
  * @param {*} props 
  * @returns 
  */
-function IIcon(props) {
+function IIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M11.5 24 h1 v-24 h-1 v24z" />
@@ -98,7 +98,7 @@ function IIcon(props) {
   );
 }
 
-function XIcon(props) {
+function XIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props} viewBox="-6 -6 36 36">
 	  <path d="M 19 3 H 5 c -1.11 0 -2 0.9 -2 2 v 14 c 0 1.1 0.89 2 2 2 h 14 c 1.1 0 2 -0.9 2 -2 V 5 c 0 -1.1 -0.9 -2 -2 -2 Z m -2 10 h -4 v 4 h -2 v -4 H 7 v -2 h 4 V 7 h 2 v 4 h 4 v 2 Z" />
@@ -111,7 +111,7 @@ function XIcon(props) {
  * The minus is of the background colour, so the lines under the box (see {@link indentLine}) don't show through.
  * @since 0.8.2
  */
-function MinusBoxIcon(props) {
+function MinusBoxIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props} viewBox="-6 -6 36 36">
 	  <path d="M 19 3 H 5 c -1.11 0 -2 0.9 -2 2 v 14 c 0 1.1 0.89 2 2 2 h 14 c 1.1 0 2 -0.9 2 -2 V 5 c 0 -1.1 -0.9 -2 -2 -2 Z" />
@@ -125,7 +125,7 @@ function MinusBoxIcon(props) {
  * on to the title and down to the children, as 'T' (in this icon's 36 units: 1.5 is 'T''s 1).
  * @since 0.8.2
  */
-function MIcon(props) {
+function MIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props} viewBox="-6 -6 36 36">
 	  <path d="M -6 11.25 h 36 v 1.5 h -36 Z M 11.25 12 h 1.5 v 18 h -1.5 Z" />
@@ -140,7 +140,7 @@ function MIcon(props) {
  * @param {*} props 
  * @returns 
  */
-function EIcon(props) {
+function EIcon(props: SvgIconProps) {
   return (
 	<SvgIcon fontSize="inherit" {...props}>
 	  <path d="M11.5 24 h1 v-11.5 h11.5 v-1 h-11.5 v-11.5 h-1z" />
@@ -274,8 +274,10 @@ function indentLines(iconNames: IndentIcons | undefined, lvls: Array<IndentName 
 }
 
 function icon(iconNames: IndentIcons, name: AnTreeIconsType | IndentName, k: string | number, classes?: string) {
-    let icon = AnTreeIcons[(iconNames || defltIcons)[name || 'deflt']]
-            || AnTreeIcons[name]; // extend to all supported icons
+	const icons = AnTreeIcons as Record<string, React.JSX.Element>;
+    const names = (iconNames || defltIcons) as Record<string, string>;
+
+    let icon = icons[names[name || 'deflt']] || icons[name];
     if (!icon)
         console.error(`Icon name, ${name}, is not one of supported names.`, defltIcons);
 
@@ -285,7 +287,7 @@ function icon(iconNames: IndentIcons, name: AnTreeIconsType | IndentName, k: str
 		return React.cloneElement(icon, {key: k});
 }
 
-interface AnTreegridCol extends AnlistColAttrs<JSX.Element, CompOpts> {
+interface AnTreegridCol extends AnlistColAttrs<React.ReactNode, CompOpts> {
 	/**
 	 * Overide AnTablistProps#formatter
 	 * Formatt a tree item cell/grid from col and node.
@@ -297,9 +299,9 @@ interface AnTreegridCol extends AnlistColAttrs<JSX.Element, CompOpts> {
 		 * React children can use this to generati key
 		 */
 		colx: number
-	}) => JSX.Element;
+	}) => React.ReactNode;
 
-	thFormatter?: (col: AnTreegridCol, colx: number, opts?: CompOpts) => JSX.Element;
+	thFormatter?: (col: AnTreegridCol, colx: number, opts?: CompOpts) => React.ReactNode;
 
 	className?: string;
 }
@@ -365,7 +367,7 @@ interface AnreactreeItem {
 	levelIcons?: Array<AnTreeIconsType>;
 
 	/** format leading icons, according node.level */
-	leadingIcons: () => JSX.Element | JSX.Element[];
+	leadingIcons: () => React.ReactNode | React.ReactNode[];
 }
 
 class AnTreeComp extends CrudCompW<Comprops> {
@@ -407,7 +409,7 @@ class AnTreeComp extends CrudCompW<Comprops> {
 	);
 	// return treeItems(this.state.forest[0] || {});
 
-	function treeItems(stree) {
+	function treeItems(stree: AnTreeNode | AnTreeNode[]): React.ReactNode {
 	  if (Array.isArray(stree)) {
 		return stree.map((i, _x) => {
 		  return treeItems(i);
@@ -486,8 +488,8 @@ class AnTreeComp extends CrudCompW<Comprops> {
 	  return c;
 	}
 
-	function itemLabel(txt, _l, _css) {
-		return txt;
+	function itemLabel(txt: AnsonValue, _l: number, _css: any) {
+		return String(txt);
 	}
   }
 
@@ -495,7 +497,7 @@ class AnTreeComp extends CrudCompW<Comprops> {
 	const { classes, media } = this.props;
 	this.state.forest = this.props.forest;
 
-	return <div className={classes.root}>{this.buildTree(classes, media)}</div>;
+	return <div className={classes?.root}>{this.buildTree(classes as ClassNames, media)}</div>;
   }
 }
 
