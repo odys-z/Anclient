@@ -52,7 +52,7 @@
     { "type": "io.oz.sdoc.puck.PuckNode", "pucktype": "Hero", "id": "Hero-1", "title": "My PM Story by 1 Videos", "subtitle": "" },
     { "type": "io.oz.sdoc.puck.PuckNode", "pucktype": "Gallery", "id": "Gallery-1", "items": [], "layout": "rows" },
     { "type": "io.oz.sdoc.puck.PuckNode", "pucktype": "Text", "id": "Text-2", "content": "" },
-    { "type": "io.oz.sdoc.puck.PuckNode", "pucktype": "Share", "id": "Share-1" }
+    { "type": "io.oz.sdoc.puck.PuckNode", "pucktype": "Share", "id": "sharefooter-1" }
    ]
   }
  }
