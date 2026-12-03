@@ -10,6 +10,8 @@
    "template": "pm-kinetic-showreel",
    "title": "Carousel Hero",
    "subtitle": "Subtitle text here.",
+   "bg": "#000000",
+   "fg": "#eeeeff",
    "children": [
     {
      "type": "io.oz.sdoc.puck.PuckNode",

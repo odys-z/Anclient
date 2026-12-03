@@ -10,7 +10,7 @@ import { AnTreeNode, StreeTier } from '@anclient/semantier';
 import { type Comprops, CrudCompW } from '../../react/crud';
 import { GalleryView } from '../../react/widgets/gallery-view';
 import { regex } from '../../utils/regex';
-import { AudioBox } from './audio-box';
+import { AudioBox } from '../../react/widgets/audio-box';
 
 let { mime2type } = regex;
 

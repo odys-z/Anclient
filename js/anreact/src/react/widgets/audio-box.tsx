@@ -34,7 +34,7 @@ interface AudioBoxProps {
   loop?: boolean
   muted?: boolean
   // onAbort?: (e: Event) => void
-  onCanPlay?: (e: Event) => void
+  onCanPlay?: (e?: Event) => void
   // onCanPlayThrough?: (e: Event) => void
   onFinished?: (e: Event) => void
   // onError?: (e: Event) => void
@@ -51,7 +51,7 @@ interface AudioBoxProps {
 
   lightMode?: boolean, 
   title?: string
-  legend?: JSX.Element | string,
+  legend?: React.ReactNode | string,
   /** AnTreeNode.node */
   node: {shareby: string, device?: string, pname?: string},
   /** copyright */
@@ -62,6 +62,9 @@ interface AudioBoxProps {
   height: number | string,
   // onLoad: (p: ImageSlide) => void,
   onClick?: (e: React.UIEvent) => void
+  
+  draggable?: boolean
+  onDragStart?: (e: React.DragEvent) => void
 }
 
 interface ConditionalProps {
@@ -82,11 +85,11 @@ class AudioBox extends Component<AudioBoxProps> {
 
   listenTracker?: number
 
-  onCanPlay = (e: Event) => this.props.onCanPlay?.(e);
+  onCanPlay = (e: Event) => this.props.onCanPlay?.(e as Event);
 
 
   componentDidMount() {
-    this.props.onCanPlay(undefined);
+    this.props.onCanPlay?.();
   }
 
   // Remove all event listeners
@@ -116,7 +119,9 @@ class AudioBox extends Component<AudioBoxProps> {
       <React.Fragment >
         <Paper elevation={elevation} sx={{ minWidth, width: "100%", m: 0.25 }} >
           <Box style={{height: "fit-content", width: "90%"}}
-              onClick={(e) => e.stopPropagation()} sx={{px: 1, py: 0.5, my: "16px"}}>
+              onClick={(e) => e.stopPropagation()} 
+              onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }}
+              sx={{px: 1, py: 0.5, my: "16px"}}>
             <Grid container wrap="nowrap" sx={{alignItems: "center"}}>
               <Grid size="grow" sx={{ display: "flex", alignItems: "center" }}>
                 <audio ref={this.audioEl} src={src} controls preload={this.props.preload}
@@ -162,23 +167,23 @@ class AudioBox extends Component<AudioBoxProps> {
       conditionalProps.controlsList = this.props.controlsList;
     }
 
-    function poster(src?: string | ((v: AudioBoxProps) => string)): string {
-      if (typeof src === 'function')
-        return src(this.props);
+    function poster(src?: string | ((v: AudioBoxProps) => string), props?: AudioBoxProps): string {
+      if (typeof src === 'function' && props !== undefined)
+        return src(props);
       else if (src !== undefined)
-        return src;
+        return src as string;
       else return svgImgSrc(audioSVG);
     }
 
     return (
       <React.Fragment >
         <ThemeProvider theme={audioTheme}>
-          <Box 
-              style={{alignItems: "center", display: "flex", flexFlow: "column", justifyContent: "center",
-              backgroundImage: `url(${JSON.stringify(svgImgSrc(audioSVG))}`,
-              backgroundRepeat: 'no-repeat', backgroundPosition: '50% 5%', backgroundSize: audioTheme.spacing(3)
-            }}
-              onClick={this.props.onClick} sx={{width: this.props.width, height: this.props.height}}>
+          <Box style={{alignItems: "center", display: "flex", flexFlow: "column", justifyContent: "center",
+                  backgroundImage: `url(${JSON.stringify(svgImgSrc(audioSVG))}`,
+                  backgroundRepeat: 'no-repeat', backgroundPosition: '50% 5%', backgroundSize: audioTheme.spacing(3)
+                }}
+              onClick={this.props.onClick} sx={{width: this.props.width, height: this.props.height}} 
+              draggable={this.props.draggable} onDragStart={this.props.onDragStart}>
             { this.props.lightMode ?
               lightLegend(this.props, this.props.node) :
               legend(this.props.node)
@@ -222,7 +227,8 @@ class AudioBox extends Component<AudioBoxProps> {
         <Card style={{opacity: 1, width: "100%", alignItems: "center", display: "flex", flexFlow: "column"}}>
           {[0,1,2].map((e, x) => {
             if (x === 0) return (
-              <img key={x} src={poster(props.poster)}
+              // <img key={x} src={poster(props.poster)}
+              <img key={x} src={poster(props.poster, props)}
                   style={{width: "fit-content", height: audioTheme.spacing(12), margin: audioTheme.spacing(1)}}/>);
             else if (x === 1) return (
               <Typography key={x} sx={{ mb: 2 }} align='center' style={{minHeight: audioTheme.spacing(12)}}> 
@@ -239,7 +245,7 @@ class AudioBox extends Component<AudioBoxProps> {
 }
 
 AudioBox.defaultProps = {
-  src: undefined,
+  src: undefined as unknown as string,
   autoPlay: false,
   children: null,
   className: '',

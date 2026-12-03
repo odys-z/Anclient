@@ -5,7 +5,8 @@ import AES2 from './aes2';
 import {
 	Protocol, AnsonMsg, AnsonResp, AnSessionResp, DatasetierReq, AnSessionReq, QueryReq,
 	UpdateReq, InsertReq, AnsonBody, DatasetierResp, type JsonOptions, type LogAct, PageInf,
-	type OnCommitOk, type OnLoadOk, CRUD, type PkVal, type NV, type NameValue, isNV, type OnLoginOk
+	type OnCommitOk, type OnLoadOk, CRUD, type PkVal, type NV, type NameValue, isNV, type OnLoginOk,
+	PortName
 } from './protocol';
 import { type ErrorCtx, type Tierec, isEmpty, len } from './semantier';
 
@@ -58,17 +59,15 @@ class AnClient {
      * @param port the port name
      * @return the url
      */
-	servUrl (port: keyof typeof Protocol.Port) : string {
-		// This is a common error in jeasy frame
+	servUrl (port: PortName | keyof typeof Protocol.Port) : string {
 		if (port === undefined || port === null) {
 			console.error("Port is null!");
 			return port;
 		}
 
 		let ulr: string;
-		if (Protocol.Port[port] !== undefined) {
-			// ulr = this.cfg.defaultServ + '/' + Protocol.Port[port];
-			ulr = `${this.cfg.defaultServ}/${Protocol.Port[port]}`;
+		if (Protocol.Port[port as keyof typeof Protocol.Port] !== undefined) {
+			ulr = `${this.cfg.defaultServ}/${Protocol.Port[port as keyof typeof Protocol.Port]}`;
 			console.warn("Since @anclient/semantier 1.1.0, the port name is not resolved by a string. Must use the value directly, with type checking");
 		}
 		else if (typeof(port) === 'string') {
@@ -434,7 +433,7 @@ export type SessionInf = {
 	jserv: string | undefined;
 	uid: string;
 	usrName?: string;
-	iv?: string;
+	iv?: string | Uint8Array<ArrayBufferLike>;
 	ssid: string;
 	ssToken: string;
 
@@ -520,7 +519,7 @@ class SessionClient {
 			}
 		}
 		else if (!dontPersist) {
-			this.ssInf = SessionClient.loadStorage();
+			this.ssInf = SessionClient.loadStorage() as SessionInf;
 		}
 
 		this.an = an;
@@ -535,13 +534,15 @@ class SessionClient {
 			// localStorage.setItem(SessionClient.ssInfo, '');
 			if (sstr && sstr !== '' && sstr !== 'null') {
 				ssInf = JSON.parse(sstr);
-				ssInf.iv = aes.b64ToBytes(ssInf.iv); // FIXME Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'string'.
-				an.init(ssInf.jserv);
+				if (ssInf && ssInf.jserv && ssInf.iv) {
+					ssInf.iv = aes.b64ToBytes(ssInf.iv as string); // FIXME Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'string'.
+					an.init(ssInf.jserv);
+					return ssInf;
+				}
 			}
-			else
-				console.error("Can't find credential in local storage. SessionClient deserializing failed.");
 		} // else must be a test
-		return ssInf;
+		console.error("Can't find credential in local storage. SessionClient deserializing failed.");
+		return undefined;
 	}
 
 	static persistorage(ssInf: SessionInf) {
@@ -567,7 +568,7 @@ class SessionClient {
 	 * @param {Object} act user's action for logging<br>
 	 * {func, cate, cmd, remarks};
 	 * @return the logged in header */
-	getHeader(act: LogAct) {
+	getHeader(act: LogAct | undefined) {
 		let header = Protocol.formatHeader(this.ssInf);
 		/* FIXME
 		 * FIXME Album can not be published without fixing this
@@ -589,7 +590,7 @@ class SessionClient {
 		return header;
 	}
 
-	setPswd(oldPswd: string, newPswd : string, opts) {
+	setPswd(oldPswd: string, newPswd : string, opts: { onOk?: any; onError?: any; } | undefined) {
 		let usrId = this.ssInf.uid;
 		let iv_tok = aes.getIv128();
 		let iv_new = aes.getIv128();
@@ -612,7 +613,7 @@ class SessionClient {
 		let jmsg = new AnsonMsg({
 					// port: Protocol.Port.session,
 					port: 'session',
-					header: this.getHeader(undefined),
+					header: this.getHeader(undefined as unknown as LogAct),
 					body: [body] });
 
 		if (opts === undefined) {
@@ -729,9 +730,9 @@ class SessionClient {
 			console.error("jclient is designed to support user updating log natively, User action with function Id shouldn't ignored.",
 						"To setup user's action information, call ssClient.usrAct().");
 
-		var ins = new InsertReq(uri, maintbl);
+		var ins = new InsertReq(uri as string, maintbl);
 		this.currentAct.cmd = 'insert';
-		var jmsg = this.userReq(uri, 'insert', ins, this.currentAct);
+		var jmsg = this.userReq(uri as string, 'insert', ins, this.currentAct);
 
 		if (nvs !== undefined) {
 			if (Array.isArray(nvs) && nvs.length > 0 && Array.isArray(nvs[0]))

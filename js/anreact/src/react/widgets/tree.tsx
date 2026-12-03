@@ -558,7 +558,14 @@ function treeDrag(n: AnTreeNode, props: Pick<TreegridProps, 'draggable'>) {
  */
 function dragChip(n: AnTreeNode, doc: Document) {
 	const chip = doc.createElement('div');
-	chip.textContent = `${n.node.children?.length ? '\u{1F5C2}' : '\u{1F5BC}'} ${n.node.docname ?? n.node.text ?? n.id}`;
+
+	// chip.textContent = `${n.node.children?.length ? '\u{1F5C2}' : '\u{1F5BC}'} ${n.node.docname ?? n.node.text ?? n.id}`;
+	const mime = String(n.node.mime ?? '');
+	const icon = n.node.children?.length ? '\u{1F5C2}'
+			: mime.startsWith('audio') ? '\u{1F3B5}'
+			: mime.startsWith('video') ? '\u{1F3AC}' : '\u{1F5BC}';
+	chip.textContent = `${icon} ${n.node.docname ?? n.node.text ?? n.id}`;
+
 	Object.assign(chip.style, {
 		position: 'fixed', top: '-1000px', left: '0',
 		maxWidth: '12em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',

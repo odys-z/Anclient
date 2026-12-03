@@ -23,12 +23,12 @@ class FileUploadComp extends DetailFormW<Comprops>  {
 		src: undefined,
 	}
 
-	fileInput = undefined;
-	imgPreview = undefined;
+	fileInput: HTMLInputElement | undefined = undefined;
+	imgPreview: HTMLImageElement | undefined = undefined;
 	field: any;
 	static propTypes: { tier: PropTypes.Validator<object>; };
 
-	constructor(props) {
+	constructor(props: Comprops) {
 		super(props);
 
 		this.toShowImage = this.toShowImage.bind(this);
@@ -42,9 +42,10 @@ class FileUploadComp extends DetailFormW<Comprops>  {
 		}
 	}
 
-	toShowImage(e) {
+	toShowImage(_e: any) {
 		let that = this;
-		let file = this.fileInput.files[0];
+		let file = this.fileInput?.files?.[0];
+		if (!file) return;
 
 		let imageType = /image.*/;
 
@@ -52,8 +53,9 @@ class FileUploadComp extends DetailFormW<Comprops>  {
 			var reader = new FileReader();
 
 			reader.onload = function(e) {
-				that.imgPreview.src = reader.result;
-				if (that.props.tier && that.field.field) {
+				if (that.imgPreview)
+					that.imgPreview.src = reader.result as string;
+				if (that.props.tier && that.props.tier.rec && that.field.field) {
 					that.props.tier.rec[that.field.field] = reader.result;
 					that.props.tier.rec.fileMeta = {
 						mime: mimeOf( reader.result as string ),
@@ -86,11 +88,11 @@ class FileUploadComp extends DetailFormW<Comprops>  {
 
 		return (
 		  //<Box style={{height: 48, border: "solid 1px #aaa2"}}>
-		  <Box className={ this.props.classBox || classes.imgUploadBox }>
+		  <Box className={ this.props.classBox || classes?.imgUploadBox }>
 			<img src={dataimg} style={{ width: "auto", height: "100%" }}
-				ref={(ref) => { this.imgPreview = ref; }} />
+				ref={(ref) => { this.imgPreview = ref as HTMLImageElement; }} />
 			<input type='file' style={ bg }
-		 		ref={(ref) => { this.fileInput = ref; }}
+		 		ref={(ref) => { this.fileInput = ref as HTMLInputElement; }}
 		 		onChange={ this.toShowImage } />
 		  </Box>);
 	}
