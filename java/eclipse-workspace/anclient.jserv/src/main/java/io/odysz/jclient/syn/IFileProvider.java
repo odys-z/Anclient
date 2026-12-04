@@ -2,13 +2,16 @@ package io.odysz.jclient.syn;
 
 import static io.odysz.common.Regex.startsVolume;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
+import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.odysz.semantic.tier.docs.IFileDescriptor;
 import io.odysz.transact.sql.parts.ExtFilePaths;
 
@@ -53,5 +56,27 @@ public interface IFileProvider {
     	return startsVolume(uri64) ?
     		Paths.get(ExtFilePaths.decodeUriPath(uri64)) :
     		Paths.get(f.fullpath());
+    }
+    
+    /**
+     * Local files that may hold the same content as a shared item: the same size, and named
+     * {@code clientname} or a renamed copy of it, "name (n).ext"
+     * (see {@link ShareLocalizer#sameOrRenamed(String, String)}).
+     * Extra candidates are harmless: each one is confirmed by hash.
+     */
+    default List<? extends IFileDescriptor> candidates(String clientname, long size) throws IOException {
+    	throw new IOException("The candiates querying branch can only be reached on a device sharing files. So override.");
+    }
+
+    /**
+     * Save content as a new local file named after {@code shared.clientname()},
+     * renamed to "name (n).ext" if that name is taken.
+     *
+     * @param shared the shared item (name, mime)
+     * @param content the item's content, a temporary file
+     * @return the new local file, with fullpath() set to its client path
+     */
+    default IFileDescriptor save(ExpSyncDoc shared, File content) throws IOException {
+    	throw new IOException("The branch can only be reached on a device requirs saving. So override.");
     }
 }

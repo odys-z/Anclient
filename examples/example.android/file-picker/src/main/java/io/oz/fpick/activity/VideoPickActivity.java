@@ -29,11 +29,9 @@ public class VideoPickActivity extends BaseActivity {
     public static final int DEFAULT_MAX_NUMBER = 9;
     public static final int COLUMN_NUMBER = 3;
 
-    public VideoPickActivity () {
-        super();
-//        if (template == null)
-//            template = new ExpSyncDoc().shareflag(ShareFlag.publish.name());
-    }
+//    public VideoPickActivity () {
+//        super();
+//    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
