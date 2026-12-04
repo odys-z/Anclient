@@ -47,9 +47,7 @@ public class AudioPickAdapter extends PickAdaptor<AudioFile, AudioPickAdapter.Au
     @Override
     public AudioPickViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View itemView = LayoutInflater.from(mContext).inflate(R.layout.vw_layout_item_audio_pick, parent, false);
-        AudioPickViewHolder holder= new AudioPickViewHolder(itemView);
-        holder.setIsRecyclable ( true );
-        return holder;
+        return new AudioPickViewHolder(itemView);
     }
 
     public void onBindViewHolder(@NonNull AudioPickViewHolder holder, int position) {
@@ -101,8 +99,6 @@ public class AudioPickAdapter extends PickAdaptor<AudioFile, AudioPickAdapter.Au
             }
             mContext.onselect(file);
         });
-
-        holder.setIsRecyclable(true);
     }
 
     @Override

@@ -53,11 +53,8 @@ public class VideoPickAdapter extends PickAdaptor<VideoFile, VideoPickAdapter.Vi
             itemWidth = wm.getDefaultDisplay ( ).getWidth ( );
             params.height = itemWidth / ImagePickActivity.COLUMN_NUMBER;
         }
-        VideoPickViewHolder videoViewHolder = new VideoPickViewHolder(itemView);
-
-        videoViewHolder.setIsRecyclable (false);
-
-        return videoViewHolder;
+        // Keep it recyclable, see PickAdaptor#onAttachedToRecyclerView()
+        return new VideoPickViewHolder(itemView);
     }
 
     @Override
@@ -75,49 +72,21 @@ public class VideoPickAdapter extends PickAdaptor<VideoFile, VideoPickAdapter.Vi
         if (file == null) // shouldn't happen
             return;
 
-        // ShareFlag share = file.shareflag == null ? null : ShareFlag.valueOf(file.shareflag);
+        // Holders are recycled - reset every view first.
+        holder.vAlbum.setVisibility(View.GONE);
+        holder.vSyncing.setVisibility(View.GONE);
+        holder.vSynced.setVisibility(View.GONE);
+        holder.glideThumb.setVisibility(View.VISIBLE);
+
         ShareFlag share = isblank(file.shareflag()) ? null : ShareFlag.valueOf(file.shareflag());
-        if ( file.isSelected ( ) ) {
-            // not synced but selected
-            // holder.mCbx.setSelected ( true );
-            holder.vShadow.setVisibility ( View.VISIBLE );
+        if (!file.isSelected())
+            if (ShareFlag.pushing == share)
+                holder.vSyncing.setVisibility(View.VISIBLE);
+            else if (ShareFlag.publish == share)
+                holder.vSynced.setVisibility(View.VISIBLE);
 
-            holder.vAlbum.setVisibility(View.GONE);
-            holder.vSyncing.setVisibility(View.GONE);
-            holder.vSynced.setVisibility(View.GONE);
+        visualSelect(file.isSelected(), holder);
 
-            holder.animation.setVisibility ( View.VISIBLE );
-            holder.animation.setAlpha ( 1f );
-            AnimationDrawable animationDrawable = (AnimationDrawable) holder.animation.getBackground ( );
-            Animation a = AnimationUtils.loadAnimation ( mContext,R.anim.rotate_animation );
-            animationDrawable.start ();
-            a.start();
-        }
-        else if (ShareFlag.pushing == share) {
-            // holder.mCbx.setSelected ( false );
-            holder.vShadow.setVisibility(View.GONE);
-            holder.vAlbum.setVisibility(View.GONE);
-            holder.vSyncing.setVisibility(View.VISIBLE);
-            holder.vSynced.setVisibility(View.GONE);
-        }
-        else if (ShareFlag.publish == share) {
-            // holder.mCbx.setSelected(true);
-            holder.vShadow.setVisibility(View.GONE);
-            holder.vAlbum.setVisibility(View.INVISIBLE);
-            holder.vSyncing.setVisibility(View.GONE);
-            holder.vSynced.setVisibility(View.VISIBLE);
-        }
-        else {
-            // not synced and not selected
-            // holder.mCbx.setSelected ( false );
-            holder.vAlbum.setVisibility(View.GONE);
-            holder.vSyncing.setVisibility(View.GONE);
-            holder.vSynced.setVisibility(View.GONE);
-
-            holder.animation.setVisibility ( View.GONE );
-            holder.animation.setAlpha ( 0f );
-            holder.vShadow.setVisibility ( View.INVISIBLE );
-        }
         holder.mDuration.setText(Util.getDurationString(((VideoFile)file).getDuration()));
     }
 

@@ -14,6 +14,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
@@ -177,6 +178,33 @@ public abstract class PickAdaptor<T extends AndroidFile, VH extends ViewHolder4G
     @Override
     public int getItemCount() {
         return mList == null ? 0 : isNeedCamera ? mList.size ( ) + 1 : mList.size ( );
+    }
+
+    /**
+     * <p>Holders must stay recyclable - never call {@link RecyclerView.ViewHolder#setIsRecyclable(boolean) setIsRecyclable(false)}
+     * without a paired setIsRecyclable(true).</p>
+     * <p>An unpaired setIsRecyclable(false) keeps a holder's view as a hidden child of the RecyclerView
+     * after its change animation (triggered by {@link #updateIcons(PathsPage)}), see
+     * RecyclerView.ItemAnimatorRestoreListener and ViewHolder#shouldBeKeptAsChild(). These stale
+     * thumbnails show up in the empty cells once a shorter list (e.g. a smaller folder) is loaded.</p>
+     * <p>The cross-fade change animation, which setIsRecyclable(false) was used to work around
+     * (<a href="https://github.com/wasabeef/recyclerview-animators/issues/85">recyclerview-animators #85</a>),
+     * is turned off here instead.</p>
+     */
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        RecyclerView.ItemAnimator animator = recyclerView.getItemAnimator();
+        if (animator instanceof SimpleItemAnimator)
+            ((SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+    }
+
+    /** Cancel any pending Glide load and drop the thumbnail of a holder going to the pool. */
+    @Override
+    public void onViewRecycled(@NonNull VH holder) {
+        super.onViewRecycled(holder);
+        if (holder.glideThumb != null)
+            Glide.with(mContext).clear(holder.glideThumb);
     }
 
     @Override

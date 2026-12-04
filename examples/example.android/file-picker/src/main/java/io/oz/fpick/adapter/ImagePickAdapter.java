@@ -55,12 +55,8 @@ public class ImagePickAdapter extends PickAdaptor<ImageFile, ImagePickAdapter.Im
             itemWidth = displaymetrics.widthPixels;
             params.height = itemWidth / ImagePickActivity.COLUMN_NUMBER;
         }
-        ImagePickViewHolder imagePickViewHolder = new ImagePickViewHolder(itemView);
-
-        // see https://github.com/wasabeef/recyclerview-animators/issues/85#issuecomment-235149939
-        imagePickViewHolder.setIsRecyclable ( false );
-
-        return imagePickViewHolder;
+        // Keep it recyclable, see PickAdaptor#onAttachedToRecyclerView()
+        return new ImagePickViewHolder(itemView);
     }
 
     @Override
