@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.odys-z</groupId>
   <artifactId>albumtier</artifactId>
-  <version>0.5.7</version>
+  <version>0.5.8</version>
 
   <name>Album Tier MVP</name>
   <url>http://github.com/odys-z/anclient</url>

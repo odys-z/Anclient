@@ -5,12 +5,6 @@ import java.util.List;
 
 import io.oz.fpick.AndroidFile;
 
-/**
- * Created by Vincent Woo
- * Date: 2016/10/10
- * Time: 17:31
- */
-
 public class Directory<T extends AndroidFile> {
     private String id;
     private String name;
@@ -58,43 +52,12 @@ public class Directory<T extends AndroidFile> {
         if (this == o) return true;
         if (!(o instanceof Directory)) return false;
 
-//        Directory directory = (Directory) o;
-//        boolean hasId = !TextUtils.isEmpty(id);
-//        boolean otherHasId = !TextUtils.isEmpty(directory.id);
-//
-//        if (hasId && otherHasId) {
-//            if (!TextUtils.equals(id, directory.id)) {
-//                return false;
-//            }
-//
-//            return TextUtils.equals(name, directory.name);
-//        }
-//
-//        return false;
-
         Directory directory = (Directory) o;
         return this.path.equals(directory.path);
     }
 
     @Override
     public int hashCode() {
-//        if (TextUtils.isEmpty(id)) {
-//            if (TextUtils.isEmpty(name)) {
-//                return 0;
-//            }
-//
-//            return name.hashCode();
-//        }
-//
-//        int result = id.hashCode();
-//
-//        if (TextUtils.isEmpty(name)) {
-//            return result;
-//        }
-//
-//        result = 31 * result + name.hashCode();
-//        return result;
-
         return path.hashCode();
     }
 }

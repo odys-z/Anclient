@@ -26,6 +26,7 @@ import androidx.annotation.RequiresApi;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
+import androidx.loader.app.LoaderManager;
 
 import com.vincent.filepicker.Constant;
 import com.vincent.filepicker.FolderListHelper;
@@ -34,6 +35,7 @@ import com.vincent.filepicker.filter.entity.Directory;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.odysz.anson.AnsonField;
 import io.odysz.semantic.jprotocol.AnsonMsg;
 import io.odysz.semantic.jprotocol.JProtocol;
 import io.oz.albumtier.AlbumContext;
@@ -41,7 +43,7 @@ import io.oz.fpick.AndroidFile;
 import io.oz.fpick.PickingMode;
 import io.oz.fpick.R;
 import io.oz.fpick.adapter.PickAdaptor;
-import io.oz.fpick.filter.FileFilterx;
+import io.oz.fpick.filter.FileLoaderCallbackx;
 
 /**
  * @since 0.3.0, no longer uses easypermissions, as per the similar reports.
@@ -70,20 +72,12 @@ public abstract class BaseActivity extends FragmentActivity
     private static final int RC_READ_EXTERNAL_STORAGE = 123;
     public  static final String IS_NEED_FOLDER_LIST = "isNeedFolderList";
 
-//    protected static ExpSyncDoc template;
-//    public static ExpSyncDoc getTemplate () throws DocsException {
-//        if (template == null)
-//            throw new DocsException(0, "Template must be initialized by subclasses.");
-//        return template;
-//    }
-
     protected FolderListHelper mFolderHelper;
     protected boolean isNeedFolderList;
 
     private PickAdaptor<?, ?> mAdapter;
     /** file pattern */
     protected String[] mSuffix;
-    protected FileFilterx filefilter;
     protected List<Directory<AndroidFile>> mAll;
     protected boolean isTakenAutoSelected;
 
@@ -146,51 +140,42 @@ public abstract class BaseActivity extends FragmentActivity
     }
 
 
+    /** Loader id, one loader per picking activity. */
+    static final int LOADER_ID = 3;
+
     /**
-     * <p>Load files according to the directory list.</p>
+     * <p>Register the MediaStore loader, once per activity instance (from {@link #onPostCreate(Bundle)}
+     * or the permission grant).</p>
      *
-     * This method will trigger callback handling in {@link io.oz.fpick.filter.FileLoaderCallbackx},
-     * by calling {@link FileFilterx#filter(FragmentActivity, String...)}.
+     * The results arrive in {@link #onDirsDelivered(List)}, called by {@link FileLoaderCallbackx}
+     * whenever LoaderManager delivers the cursor - not only once.
      *
-     * @param t
-     * @param suffix
+     * @param t file type, e.g. {@link FileLoaderCallbackx#TYPE_VIDEO}
+     * @param suffix file suffixes
      */
     protected void loadData(int t, String[] suffix) {
-        if (filefilter == null)
-            filefilter = new FileFilterx(t, directories -> {
-                // Refresh folder list
-                if (isNeedFolderList) {
-                    // FIXME performance issue
-                    ArrayList<Directory> list = new ArrayList<>();
-                    Directory all = new Directory();
-                    all.setName(getResources().getString(R.string.vw_all));
-                    list.add(all);
-                    list.addAll(directories);
-                    mFolderHelper.fillData(list);
-                }
-
-                mAll = directories;
-                mAdapter.loadirs(directories);
-            });
-        filefilter.filter(this, suffix);
+        LoaderManager.getInstance(this).initLoader(LOADER_ID, null,
+                new FileLoaderCallbackx(this, t, suffix));
     }
 
-    /*
-     * mAdapter.mFilepath is never be set a value?
-    protected boolean markTakenFiles(List<AndroidFile> list) {
-        for (AndroidFile imageFile : list) {
-            if (imageFile.fullpath().equals(mAdapter.mFilepath)) {
-                mSelectedList.add(imageFile);
-                mCurrentNumber++;
-                mAdapter.setCurrentNumber(mCurrentNumber);
-                tv_count.setText(mCurrentNumber + "/" + mMaxNumber);
-
-                return true;   // taken image was found and added
-            }
-        }
-        return false;    // taken image wasn't found
-    }
+    /**
+     * Loader results handler.
+     * @param directories all directories with files found in MediaStore
      */
+    public void onDirsDelivered(List<Directory<AndroidFile>> directories) {
+        // Refresh folder list
+        if (isNeedFolderList) {
+            ArrayList<Directory> list = new ArrayList<>();
+            Directory<AndroidFile> all = new Directory<>();
+            all.setName(getResources().getString(R.string.vw_all));
+            list.add(all);
+            list.addAll(directories);
+            mFolderHelper.fillData(list);
+        }
+
+        mAll = directories;
+        mAdapter.loadirs(directories);
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -237,7 +222,6 @@ public abstract class BaseActivity extends FragmentActivity
     }
 
     public static String[] storage_permissions = {
-            // Manifest.permission.WRITE_EXTERNAL_STORAGE,
             Manifest.permission.READ_EXTERNAL_STORAGE
     };
 

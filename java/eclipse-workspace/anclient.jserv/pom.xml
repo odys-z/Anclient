@@ -10,9 +10,8 @@
     <relativePath/>
   </parent>
 
-  <groupId>io.github.odys-z</groupId>
   <artifactId>anclient.java</artifactId>
-  <version>0.5.25</version>
+  <version>0.5.26</version>
   <name>anclient.java</name>
   <description>[syndoc-lib] Anclient java version. A basic lib only depends on semantic.jserv</description>
   <packaging>jar</packaging>

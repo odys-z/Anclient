@@ -10,6 +10,6 @@
 
     <string name="txt0_ok"    >OK</string>
     <string name="txt0_cancel">Cancel</string>
-    <string name="n_of_total" >第%d項-共%d項</string>
+    <string name="n_of_total" >第%d项-共%d项</string>
 
 </resources>

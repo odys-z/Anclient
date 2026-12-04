@@ -115,7 +115,6 @@ public class SDUtil {
     }
 
     @SuppressLint("SdCardPath")
-    @SuppressWarnings("SpellCheckingInspection")
     private static final String[] KNOWN_PHYSICAL_PATHS = new String[]{
             "/storage/sdcard0",
             "/storage/sdcard1",

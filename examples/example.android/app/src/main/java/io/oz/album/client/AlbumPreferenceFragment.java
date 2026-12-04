@@ -68,7 +68,11 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
 
         // bindPref2Val(device);
         device.setOnPreferenceChangeListener(prefsListener);
-        prefsListener.onPreferenceChange(device, AlbumApp.prfConfig.device);
+
+        String devid   = singleton.userInf.device;
+        String devname = devname(singleton.device.devname, devid);
+        // Show the device's name, not its id. The id is shown in the summary.
+        prefsListener.onPreferenceChange(device, devname);
 
         userid.setText(AlbumApp.prfConfig.uid);
         userid.setSummary(AlbumApp.prfConfig.uid);
@@ -95,19 +99,43 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
         pswd.setOnBindEditTextListener(editText ->
                 editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
 
-        String devid = singleton.userInf.device;
-        String devname = singleton.device.devname;
-        if (!isblank(devid)) {
-            btnRegistDev.setEnabled(false);
-            btnRestoreDev.setVisible(false);
-            prefcateDev.removePreference(btnRegistDev);
-            device.setSummary(getString(R.string.device_name, f("%s [%s]", devname, devid)));
-        }
+        if (!isblank(devid))
+            showRegistered(devid, devname);
         else {
-            ((Preference)findpref(R.string.key_device)).setEnabled(true);
+            device.setEnabled(true);
             device.setSummary(R.string.msg_only_once);
         }
         initing = false;
+    }
+
+    /**
+     * Name for displaying a device: the name if there is one, otherwise the id.
+     * Prefs saved by older versions have no device name, and {@link io.oz.albumtier.AlbumContext#init}
+     * uses the id as the name. Neither should show "null".
+     */
+    static String devname(String name, String devid) {
+        return isblank(name) ? (devid == null ? "" : devid) : name;
+    }
+
+    /**
+     * Show a registered device: title = name, summary = "name [id]", editing and
+     * registering disabled. Must run on the UI thread.
+     */
+    void showRegistered(String devid, String name) {
+        String nm = devname(name, devid);
+        device.setText(nm);
+        device.setTitle(nm);
+        device.setSummary(getString(R.string.device_name, f("%s [%s]", nm, devid)));
+        device.setEnabled(false);
+
+        if (btnRegistDev != null) {
+            prefcateDev.removePreference(btnRegistDev);
+            btnRegistDev = null;
+        }
+        if (btnRestoreDev != null) {
+            prefcateDev.removePreference(btnRestoreDev);
+            btnRestoreDev = null;
+        }
     }
 
     <T> T findpref(int pid) { return (T)findPreference(getString(pid)); }

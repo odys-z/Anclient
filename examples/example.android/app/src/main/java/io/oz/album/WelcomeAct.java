@@ -13,11 +13,13 @@ import static io.oz.albumtier.AlbumContext.ConnState;
 import static io.oz.albumtier.AlbumContext.verbose;
 import static io.oz.fpick.activity.BaseActivity.IS_NEED_FOLDER_LIST;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
@@ -39,6 +41,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.preference.PreferenceManager;
 
@@ -78,6 +81,7 @@ import io.oz.album.webview.VWebAlbum;
 import io.oz.album.webview.WebAlbumAct;
 import io.oz.album.webview.WebViewJavaScriptInterface;
 import io.oz.albumtier.AlbumContext;
+import io.oz.albumtier.SharingLocator;
 import io.oz.fpick.AndroidFile;
 import io.oz.fpick.PickingMode;
 import io.oz.fpick.activity.AudioPickActivity;
@@ -85,6 +89,8 @@ import io.oz.fpick.activity.BaseActivity;
 import io.oz.fpick.activity.ComfirmDlg;
 import io.oz.fpick.activity.ImagePickActivity;
 import io.oz.fpick.activity.VideoPickActivity;
+import io.oz.fpick.share.MediaStoreShareProvider;
+import io.oz.fpick.share.SharedIntake;
 import io.oz.syndoc.client.AsynClientier;
 
 public class WelcomeAct extends AppCompatActivity implements View.OnClickListener, JProtocol.OnError {
@@ -101,6 +107,14 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     ActivityResultLauncher<Intent> pickMediaStarter;
     ActivityResultLauncher<Intent> pickFileStarter;
     ActivityResultLauncher<Intent> webHelpStarter;
+    /** Storage permission for saving shared files on Android 8 - 9. */
+    ActivityResultLauncher<String> storagePermit;
+
+    /** Shared items waiting for the storage permission. */
+    List<Uri> sharesToSave = new ArrayList<>();
+    /** Shared items saved on the device, waiting for login to be backed up. */
+    final List<IFileDescriptor> sharesToUpload = new ArrayList<>();
+    MediaStoreShareProvider shareProvider;
 
     TextView msgv;
     AndErrorCtx errCtx;
@@ -116,7 +130,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         PrefsWrapper c = AlbumApp.prfConfig
                        = PrefsWrapper.loadPrefs(getApplicationContext(), sharedPrefs, getString(R.string.url_landing));
         clientext.init(c.homeName, c.uid, c.pswd, c.device, c.jserv());
-        clientext.devname(c.devname);
+        // Prefs saved by older versions have no devname; don't overwrite the context's with null.
+        if (!isblank(c.devname))
+            clientext.devname(c.devname);
 
         setContentView(R.layout.welcome);
         msgv = findViewById(R.id.tv_status);
@@ -194,6 +210,16 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                     new ActivityResultContracts.StartActivityForResult(),
                     result -> reloadAlbum());
 
+        if (storagePermit == null)
+            storagePermit = registerForActivityResult(
+                    new ActivityResultContracts.RequestPermission(),
+                    granted -> {
+                        List<Uri> uris = sharesToSave;
+                        sharesToSave = new ArrayList<>();
+                        if (granted) saveShares(uris);
+                        else showStatus(getString(R.string.msg_share_need_storage));
+                    });
+
         try {
             if (clientext.needSetup() || AlbumApp.prfConfig.needSetup())
                 // settings are cleared
@@ -206,12 +232,124 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 AlbumApp.login(clientext.pswd(),
                     (client) -> {
                         runOnUiThread(this::reloadAlbum);
+                        uploadShares();
                     },
                     (code, t, args) -> showStatus(R.string.t_login_failed, clientext.userInf.uid(),
                             AlbumApp.prfConfig.jserv()));
             }
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
+        }
+
+        if (savedInstanceState == null)
+            acceptShare(getIntent());
+    }
+
+    /** singleTop: a share while Album is on top of its task arrives here. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        acceptShare(intent);
+    }
+
+    /**
+     * Files shared from other apps: saved to Download/Album (unless already on the device),
+     * then backed up like picked files.
+     * The shared URIs are only readable while this activity lives, so they are saved right away.
+     */
+    void acceptShare(Intent it) {
+        if (!SharedIntake.isShare(it)) return;
+
+        List<Uri> uris = SharedIntake.uris(it);
+        if (uris.isEmpty()) {
+            showStatus(getString(R.string.msg_share_no_file));
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            sharesToSave.addAll(uris);
+            storagePermit.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            return;
+        }
+        saveShares(uris);
+    }
+
+    void saveShares(List<Uri> uris) {
+        if (uris.isEmpty()) return;
+        if (shareProvider == null)
+            shareProvider = new MediaStoreShareProvider(this);
+
+        showStatus(R.string.msg_share_saving, uris.size());
+        new Thread(() -> {
+            SharingLocator locator = new SharingLocator(shareProvider, getCacheDir());
+            List<IFileDescriptor> locals = new ArrayList<>(uris.size());
+            int failed = 0;
+            for (Uri u : uris) {
+                try {
+                    locals.add(locator.localize(MediaStoreShareProvider.sharedDoc(this, u)));
+                } catch (IOException | RuntimeException e) {
+                    failed++;
+                    Utils.warn("[Share] Can't save %s: %s", u, e.getMessage());
+                }
+            }
+            showStatus(R.string.msg_share_saved,
+                    locator.saved, shareProvider.relativeDir(), locator.existed, failed);
+
+            synchronized (sharesToUpload) {
+                sharesToUpload.addAll(locals);
+            }
+            uploadShares();
+        }).start();
+    }
+
+    /** Back up saved shares, or keep them until login succeeds. */
+    void uploadShares() {
+        ArrayList<IFileDescriptor> docs;
+        synchronized (sharesToUpload) {
+            if (sharesToUpload.isEmpty()) return;
+            if (clientext.tier == null || clientext.state() != ConnState.Online) {
+                showStatus(R.string.msg_share_wait_login, sharesToUpload.size());
+                return;
+            }
+            docs = new ArrayList<>(sharesToUpload);
+            sharesToUpload.clear();
+        }
+
+        prfConfig.currentTemplate = new ExpSyncDoc()
+                .share(clientext.userInf.uid(), ShareFlag.prv.name(), new Date())
+                .device(clientext.userInf.device);
+
+        try {
+            ((AsynClientier) clientext.tier.fileProvider(shareProvider))
+                .asyVideos(prfConfig.template(), docs,
+                    (rx, rs, seq, total, rsp) -> {
+                        showStatus(R.string.msg_templ_progress,
+                                rx, rs, total, (float) seq / total * 100);
+                        return false;
+                    },
+                    (resps) -> {
+                        int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
+                        runOnUiThread(() -> showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]));
+                        clearStatus();
+                        runOnUiThread(this::reloadAlbum);
+                    },
+                    (c, err, args) -> {
+                        if (c == AnsonMsg.MsgCode.ext) {
+                            errCtx.prepare(msgv, R.string.msg_err_duplicate);
+                            err(null, getString(R.string.msg_err_duplicate), args);
+                        }
+                        else {
+                            errCtx.prepare(msgv, R.string.msg_upload_failed);
+                            err(null, getString(R.string.msg_upload_failed), err, args == null ? null : args[0]);
+                        }
+                    });
+        } catch (AnsonException e) {
+            e.printStackTrace();
+            errCtx.prepare(msgv, R.string.msg_upload_failed)
+                  .err(null, e.getMessage(), e.getClass().getName());
         }
     }
 

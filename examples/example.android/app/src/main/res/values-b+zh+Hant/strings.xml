@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name"        >文件櫃</string>
+<!--    <string name="txt0_ok"         >確 定</string>-->
+<!--    <string name="txt0_cancel"     >取 消</string>-->
+
+<!--    <string name="url_landing"     >@string/product_url_landing</string>-->
+<!--    <string name="url_help"        >@string/product_url_help</string>-->
+    <string name="userid_summery"  >也用於命名用戶文件子路徑</string>
+    <string name="userid_title"    >登錄 ID</string>
+    <string name="txt_prefs_user"  >用 戶 設 置</string>
+    <string name="txt_scanjserv"   >掃描文件服務地址</string>
+    <string name="t_synch_ok"      >%s 文件已同步 (重複上傳: %s, 忽略: %s)</string>
+    <string name="txt_prefs_device">設 備 信 息</string>
+    <string name="devide_title"    >設備名</string>
+    <string name="login_succeed"   >登錄成功。\nWeb: %s</string>
+
+    <string name="msg_ignore_offline">選項無效 - 未登錄</string>
+    <string name="msg_templ_progress">文件 %d / %d, 總進度 %s (%.1f%%)</string>
+    <string name="msg_upload_failed" >上傳失敗。\\n%s\\n%s</string>
+    <string name="msg_login_uid"     >登錄名 %s</string>
+    <string name="msg_login_required">請先登錄！</string>
+    <string name="err_pref_login"    >登錄失敗。\\n%s %s</string>
+    <string name="err_empty_pswd"    >密碼為空！</string>
+    <string name="err_empty_uid"     >用戶名不能為空！</string>
+
+    <string name="url_landing"       >https://odys-z.github.io/landings/portfolio-0.7/zh</string>
+    <string name="url_help"          >https://odys-z.github.io/products/portfolio/android/quick-start.html</string>
+    <string name="url_help_devid"    >https://odys-z.github.io/products/portfolio/android/synode.html#devices-must-be-identically-registered</string>
+
+    <string name="txt_prefs_jserv" >文件存儲節點：</string>
+    <string name="home_title"      >組 織 名 稱</string>
+    <string name="jserv_title"     >文件服務地址</string>
+    <string name="txt_test_conn"   >測 試 連 接</string>
+    <string name="msg_conn_ok"     >連接文件服務成功。</string>
+    <string name="msg_conn_err"    >連接文件服務失敗。</string>
+
+    <string name="txt_loadused"    >找回設備名</string>
+    <string name="txt_regist"      >保存設備名</string>
+    <string name="device_name"     >設備名稱：%s</string>
+    <string name="msg_only_once"   >設備唯一識別名（只能命名一次）</string>
+    <string name="msg_blank_device">手機等文件設備名不能為空!</string>
+    <string name="menu_prefs"      >登錄設置</string>
+    <string name="menu_help"       >幫 助</string>
+    <string name="menu_admin"      >共享設置</string>
+    <string name="txt_prefs_summery_home">組織名稱註冊</string>
+    <string name="btn_add_file"    >+ 文件</string>
+    <string name="btn_add_audio"   >+ 音頻</string>
+    <string name="btn_add_video"   >+ 視頻</string>
+    <string name="btn_add_img"     >+ 圖片</string>
+    <string name="pswd_title"      >密 碼</string>
+    <string name="txt_please_login">請先登錄</string>
+    <string name="txt_login"       >點擊登錄</string>
+
+    <string name="unknown_qrformat"   >未知二維碼格式: %s</string>
+    <string name="unknown_qrcontent"  >二維碼內容無法識別。</string>
+    <string name="msg_log4device"     >登錄成功後才能尋找恢復設備名稱記錄。</string>
+    <string name="msg_no_used_dev"    >無可選設備。</string>
+    <string name="dev_usedby"         >設備名稱擁有者： %s (%s)</string>
+    <string name="msg_repace_devname" >確定使用該設備名替換原設備嗎？ %s [id: %s]</string>
+    <string name="msg_update_dev_err" >設置設備名稱錯誤： %s [id: %s]\nDetails:  %s</string>
+    <string name="msg_dev_err_null_id">服務端錯：設備ID空 [%s]</string>
+    <string name="log_prof_err"       >登錄成功，但獲取的用戶配置或主頁路徑為空。</string>
+    <string name="msg_err_duplicate"  >錯誤：發現重複上傳文件。</string>
+
+    <!-- 其它應用分享的文件 -->
+    <string name="msg_share_saving"      >正在保存 %d 個分享的文件到本機…</string>
+    <string name="msg_share_saved"       >分享的文件：%d 個已保存到 %s，%d 個已在本機，%d 個失敗。</string>
+    <string name="msg_share_no_file"     >沒有可保存的文件：只能分享文件到 Album。</string>
+    <string name="msg_share_need_storage">保存分享的文件需要存儲權限。</string>
+    <string name="msg_share_wait_login"  >%d 個分享的文件已保存在本機，登錄後將會備份。</string>
+</resources>
