@@ -97,4 +97,10 @@
         <item>@string/prod_jserv_ir</item>
 <!--        <item>@string/product_jserv_default</item>-->
     </array>
+    <!-- Files shared from other apps -->
+    <string name="msg_share_saving"      >Saving %d shared file(s) on this device…</string>
+    <string name="msg_share_saved"       >Shared files: %d saved to %s, %d already on this device, %d failed.</string>
+    <string name="msg_share_no_file"     >Nothing to save: only files can be shared to Album.</string>
+    <string name="msg_share_need_storage">Saving shared files needs the storage permission.</string>
+    <string name="msg_share_wait_login"  >%d shared file(s) are saved on this device and will be backed up after login.</string>
 </resources>

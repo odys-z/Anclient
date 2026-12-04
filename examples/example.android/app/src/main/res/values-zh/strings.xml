@@ -63,4 +63,10 @@
     <string name="log_prof_err"       >登录成功，但获取的用户配置或主页路径为空。</string>
     <string name="msg_err_duplicate"  >错误：发现重复上传文件。</string>
 
+    <!-- 其它應用分享的文件 -->
+    <string name="msg_share_saving"      >正在保存 %d 個分享的文件到本機…</string>
+    <string name="msg_share_saved"       >分享的文件：%d 個已保存到 %s，%d 個已在本機，%d 個失敗。</string>
+    <string name="msg_share_no_file"     >沒有可保存的文件：只能分享文件到 Album。</string>
+    <string name="msg_share_need_storage">保存分享的文件需要存儲權限。</string>
+    <string name="msg_share_wait_login"  >%d 個分享的文件已保存在本機，後將會備份。</string>
 </resources>

@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import io.odysz.common.Utils;
 import io.odysz.jclient.syn.IFileProvider;
 import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.odysz.semantic.tier.docs.IFileDescriptor;
@@ -119,8 +120,6 @@ public class MediaStoreShareProvider implements IFileProvider {
         return ((ExpSyncDoc) f).size; // filled from MediaStore
     }
 
-    // ------------------------------------------------------------ IShareProvider
-
     @Override
     public List<AndroidFile> candidates(String name, long size) {
         List<AndroidFile> found = new ArrayList<>();
@@ -163,7 +162,14 @@ public class MediaStoreShareProvider implements IFileProvider {
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir());
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-        Uri item = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+        // Only for IDE complain.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Utils.warn("Shouldn't reach here. See Save().");
+            return null;
+        }
+
+        Uri item = null;
+        item = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
         if (item == null) throw new IOException("MediaStore refused to create " + relativeDir() + name);
         try {
             try (OutputStream out = resolver.openOutputStream(item)) {
