@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vw_confirm"          >確定</string>
+    <string name="vw_no_video_play_app">沒有可用的視頻播放應用</string>
+    <string name="vw_no_image_show_app">沒有可用的應用</string>
+    <string name="vw_rationale_storage">需要讀取存儲權限以提供文件選擇功能</string>
+    <string name="vw_up_to_max"        >已達到選擇上限</string>
+    <string name="vw_no_audio_app"     >沒有可用的音頻錄製應用</string>
+    <string name="vw_all"              >全部</string>
+
+    <string name="txt0_ok"    >OK</string>
+    <string name="txt0_cancel">Cancel</string>
+    <string name="n_of_total" >第%d項-共%d項</string>
+
+</resources>
