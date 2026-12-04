@@ -229,10 +229,8 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
                 AlbumApp.login(clientext.pswd(),
                     (client) -> {
-                        runOnUiThread(() -> {
-                            reloadAlbum();
-                            uploadShares();
-                        });
+                        runOnUiThread(this::reloadAlbum);
+                        uploadShares();
                     },
                     (code, t, args) -> showStatus(R.string.t_login_failed, clientext.userInf.uid(),
                             AlbumApp.prfConfig.jserv()));
@@ -301,7 +299,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             synchronized (sharesToUpload) {
                 sharesToUpload.addAll(locals);
             }
-            runOnUiThread(this::uploadShares);
+            uploadShares();
         }).start();
     }
 

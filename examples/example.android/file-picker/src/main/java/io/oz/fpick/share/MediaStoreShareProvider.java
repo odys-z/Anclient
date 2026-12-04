@@ -13,6 +13,8 @@ import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.webkit.MimeTypeMap;
 
+import androidx.annotation.RequiresApi;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -27,7 +29,6 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import io.odysz.common.Utils;
 import io.odysz.jclient.syn.IFileProvider;
 import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.odysz.semantic.tier.docs.IFileDescriptor;
@@ -155,6 +156,7 @@ public class MediaStoreShareProvider implements IFileProvider {
     }
 
     /** Android 10+: insert into Downloads, no permission needed. MediaStore renames to "name (n).ext". */
+    @RequiresApi(Build.VERSION_CODES.Q)
     AndroidFile saveQ(String name, String mime, File content) throws IOException {
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -162,14 +164,7 @@ public class MediaStoreShareProvider implements IFileProvider {
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir());
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-        // Only for IDE complain.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            Utils.warn("Shouldn't reach here. See Save().");
-            return null;
-        }
-
-        Uri item = null;
-        item = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+        Uri item = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
         if (item == null) throw new IOException("MediaStore refused to create " + relativeDir() + name);
         try {
             try (OutputStream out = resolver.openOutputStream(item)) {
