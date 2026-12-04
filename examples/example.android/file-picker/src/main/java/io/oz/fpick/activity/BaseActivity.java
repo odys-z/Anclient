@@ -70,13 +70,6 @@ public abstract class BaseActivity extends FragmentActivity
     private static final int RC_READ_EXTERNAL_STORAGE = 123;
     public  static final String IS_NEED_FOLDER_LIST = "isNeedFolderList";
 
-//    protected static ExpSyncDoc template;
-//    public static ExpSyncDoc getTemplate () throws DocsException {
-//        if (template == null)
-//            throw new DocsException(0, "Template must be initialized by subclasses.");
-//        return template;
-//    }
-
     protected FolderListHelper mFolderHelper;
     protected boolean isNeedFolderList;
 
@@ -175,23 +168,6 @@ public abstract class BaseActivity extends FragmentActivity
         filefilter.filter(this, suffix);
     }
 
-    /*
-     * mAdapter.mFilepath is never be set a value?
-    protected boolean markTakenFiles(List<AndroidFile> list) {
-        for (AndroidFile imageFile : list) {
-            if (imageFile.fullpath().equals(mAdapter.mFilepath)) {
-                mSelectedList.add(imageFile);
-                mCurrentNumber++;
-                mAdapter.setCurrentNumber(mCurrentNumber);
-                tv_count.setText(mCurrentNumber + "/" + mMaxNumber);
-
-                return true;   // taken image was found and added
-            }
-        }
-        return false;    // taken image wasn't found
-    }
-     */
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -237,7 +213,6 @@ public abstract class BaseActivity extends FragmentActivity
     }
 
     public static String[] storage_permissions = {
-            // Manifest.permission.WRITE_EXTERNAL_STORAGE,
             Manifest.permission.READ_EXTERNAL_STORAGE
     };
 

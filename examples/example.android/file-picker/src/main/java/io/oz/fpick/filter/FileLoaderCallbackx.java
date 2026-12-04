@@ -23,12 +23,11 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import androidx.annotation.NonNull;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.CursorLoader;
 import androidx.loader.content.Loader;
 
-import io.odysz.anson.Anson;
-import io.oz.fpick.AndroidFile;
 import io.odysz.anson.AnsonException;
 import io.odysz.common.Utils;
 
@@ -59,16 +58,12 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
     public static final int TYPE_FILE  = 3;
 
     private WeakReference<Context> context;
-    private FilterResultCallback resultCallback;
+    private final FilterResultCallback resultCallback;
 
     private int mType = TYPE_IMAGE;
     private String[] mSuffixArgs;
     private CursorLoader mLoader;
     private String mSuffixRegex;
-
-//    public FileLoaderCallbackx(Context context, FilterResultCallback resultCallback, int type) {
-//        this(context, resultCallback, type, null);
-//    }
 
     public FileLoaderCallbackx(Context context, FilterResultCallback resultCallback, int type, String[] suffixArgs) {
         this.context = new WeakReference<>(context);
@@ -80,6 +75,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
         }
     }
 
+    @NonNull
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
         switch (mType) {
@@ -101,7 +97,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
     }
 
     @Override
-    public void onLoadFinished(Loader<Cursor> loader, Cursor data) {
+    public void onLoadFinished(@NonNull Loader<Cursor> loader, Cursor data) {
         if (data == null) return;
         try {
             switch (mType) {

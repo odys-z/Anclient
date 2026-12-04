@@ -150,15 +150,6 @@ public class DeviceHelper {
                             .clientname(f.getName())
                             .fullpath(returnedPath);
                 }
-
-                /*
-                return (AndroidFile) new AndroidFile()
-                        .contentProvider(SupportContentype.shared, uri)
-                        .device(device)
-                        .cdate(new Date(DocumentFile.fromSingleUri(context, uri).lastModified() ))
-                        .clientname(getFilePath(context, uri))
-                        .fullpath(uri.toString());
-                 */
             }
         } else {
             // Todo: Test API <19

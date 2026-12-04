@@ -1,7 +1,5 @@
 package io.oz.fpick.adapter;
 
-import static com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade;
-
 import static io.odysz.common.LangExt.isblank;
 
 import android.content.Context;
@@ -18,8 +16,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.request.RequestOptions;
 import com.vincent.filepicker.Util;
 
 import io.odysz.semantic.tier.docs.ShareFlag;
@@ -149,97 +145,97 @@ public class VideoPickAdapter extends PickAdaptor<VideoFile, VideoPickAdapter.Vi
         }
     }
 
-    private void onBindViewHolder_del (@NonNull final VideoPickViewHolder holder , final int position ) {
-        if ( isNeedCamera && position == 0 ) {
-            holder.vAlbum.setVisibility ( View.VISIBLE );
-            holder.vSynced.setVisibility ( View.INVISIBLE );
-            // holder.mIvThumbnail.setVisibility ( View.INVISIBLE );
-            holder.glideThumb.setVisibility ( View.INVISIBLE );
-            // holder.mCbx.setVisibility ( View.GONE );
-            holder.vShadow.setVisibility ( View.INVISIBLE );
-        }
-        else {
-            holder.vSynced.setVisibility ( View.INVISIBLE );
-            // holder.mIvThumbnail.setVisibility ( View.VISIBLE );
-            holder.glideThumb.setVisibility ( View.VISIBLE );
-            // holder.mCbx.setVisibility ( View.GONE );
-
-            VideoFile file;
-            if ( isNeedCamera ) {
-                file = (VideoFile) mList.get ( position - 1 );
-            }
-            else {
-                file = (VideoFile) mList.get ( position );
-            }
-
-            RequestOptions options = new RequestOptions ( );
-            Glide.with ( mContext )
-                .load ( file.fullpath() )
-                .apply ( options.centerCrop() )
-                .transition ( withCrossFade() )
-                // .into ( holder.mIvThumbnail );
-                .into ( holder.glideThumb );
-
-            // ShareFlag share = ShareFlag.valueOf(file.shareflag());
-            ShareFlag share = isblank(file.shareflag()) ? null : ShareFlag.valueOf(file.shareflag());
-            if (ShareFlag.pushing == share) {
-                // holder.mCbx.setSelected ( false );
-                holder.vShadow.setVisibility(View.GONE);
-                holder.vAlbum.setVisibility(View.GONE);
-                holder.vSyncing.setVisibility(View.VISIBLE);
-                holder.vSynced.setVisibility(View.GONE);
-            }
-            else if (ShareFlag.publish == share) {
-                // holder.mCbx.setSelected(true);
-                holder.vShadow.setVisibility(View.GONE);
-                holder.vAlbum.setVisibility(View.INVISIBLE);
-                holder.vSyncing.setVisibility(View.GONE);
-                holder.vSynced.setVisibility(View.VISIBLE);
-            }
-            else if ( file.isSelected ( ) ) {
-                // not synced but selected
-                // holder.mCbx.setSelected ( true );
-                holder.vShadow.setVisibility ( View.VISIBLE );
-
-                holder.vAlbum.setVisibility(View.GONE);
-                holder.vSyncing.setVisibility(View.GONE);
-                holder.vSynced.setVisibility(View.GONE);
-
-                holder.animation.setVisibility ( View.VISIBLE );
-                holder.animation.setAlpha ( 1f );
-                AnimationDrawable animationDrawable = (AnimationDrawable) holder.animation.getBackground ( );
-                Animation a = AnimationUtils.loadAnimation ( mContext,R.anim.rotate_animation );
-                animationDrawable.start ();
-                a.start();
-            }
-            else {
-                // not synced and not selected
-                // holder.mCbx.setSelected ( false );
-                holder.vAlbum.setVisibility(View.GONE);
-                holder.vSyncing.setVisibility(View.GONE);
-                holder.vSynced.setVisibility(View.GONE);
-
-                holder.animation.setVisibility ( View.GONE );
-                holder.animation.setAlpha ( 0f );
-                holder.vShadow.setVisibility ( View.INVISIBLE );
-            }
-
-            holder.glideThumb.setOnLongClickListener((View view)
-                    -> startMediaViewer(mContext, "video/*", file.fullpath()));
-
-            holder.glideThumb.setOnClickListener ((View view) -> {
-                int index = isNeedCamera ? holder.getAdapterPosition ( ) - 1 : holder.getAdapterPosition ( );
-
-                ShareFlag sync = ShareFlag.valueOf(mList.get(index).shareflag());
-                if (ShareFlag.publish == sync || ShareFlag.pushing == sync)
-                    return;
-            });
-
-            holder.mDuration.setText(Util.getDurationString(file.getDuration()));
-
-            holder.setIsRecyclable ( true );
-        }
-    }
+//    private void onBindViewHolder_del (@NonNull final VideoPickViewHolder holder , final int position ) {
+//        if ( isNeedCamera && position == 0 ) {
+//            holder.vAlbum.setVisibility ( View.VISIBLE );
+//            holder.vSynced.setVisibility ( View.INVISIBLE );
+//            // holder.mIvThumbnail.setVisibility ( View.INVISIBLE );
+//            holder.glideThumb.setVisibility ( View.INVISIBLE );
+//            // holder.mCbx.setVisibility ( View.GONE );
+//            holder.vShadow.setVisibility ( View.INVISIBLE );
+//        }
+//        else {
+//            holder.vSynced.setVisibility ( View.INVISIBLE );
+//            // holder.mIvThumbnail.setVisibility ( View.VISIBLE );
+//            holder.glideThumb.setVisibility ( View.VISIBLE );
+//            // holder.mCbx.setVisibility ( View.GONE );
+//
+//            VideoFile file;
+//            if ( isNeedCamera ) {
+//                file = (VideoFile) mList.get ( position - 1 );
+//            }
+//            else {
+//                file = (VideoFile) mList.get ( position );
+//            }
+//
+//            RequestOptions options = new RequestOptions ( );
+//            Glide.with ( mContext )
+//                .load ( file.fullpath() )
+//                .apply ( options.centerCrop() )
+//                .transition ( withCrossFade() )
+//                // .into ( holder.mIvThumbnail );
+//                .into ( holder.glideThumb );
+//
+//            // ShareFlag share = ShareFlag.valueOf(file.shareflag());
+//            ShareFlag share = isblank(file.shareflag()) ? null : ShareFlag.valueOf(file.shareflag());
+//            if (ShareFlag.pushing == share) {
+//                // holder.mCbx.setSelected ( false );
+//                holder.vShadow.setVisibility(View.GONE);
+//                holder.vAlbum.setVisibility(View.GONE);
+//                holder.vSyncing.setVisibility(View.VISIBLE);
+//                holder.vSynced.setVisibility(View.GONE);
+//            }
+//            else if (ShareFlag.publish == share) {
+//                // holder.mCbx.setSelected(true);
+//                holder.vShadow.setVisibility(View.GONE);
+//                holder.vAlbum.setVisibility(View.INVISIBLE);
+//                holder.vSyncing.setVisibility(View.GONE);
+//                holder.vSynced.setVisibility(View.VISIBLE);
+//            }
+//            else if ( file.isSelected ( ) ) {
+//                // not synced but selected
+//                // holder.mCbx.setSelected ( true );
+//                holder.vShadow.setVisibility ( View.VISIBLE );
+//
+//                holder.vAlbum.setVisibility(View.GONE);
+//                holder.vSyncing.setVisibility(View.GONE);
+//                holder.vSynced.setVisibility(View.GONE);
+//
+//                holder.animation.setVisibility ( View.VISIBLE );
+//                holder.animation.setAlpha ( 1f );
+//                AnimationDrawable animationDrawable = (AnimationDrawable) holder.animation.getBackground ( );
+//                Animation a = AnimationUtils.loadAnimation ( mContext,R.anim.rotate_animation );
+//                animationDrawable.start ();
+//                a.start();
+//            }
+//            else {
+//                // not synced and not selected
+//                // holder.mCbx.setSelected ( false );
+//                holder.vAlbum.setVisibility(View.GONE);
+//                holder.vSyncing.setVisibility(View.GONE);
+//                holder.vSynced.setVisibility(View.GONE);
+//
+//                holder.animation.setVisibility ( View.GONE );
+//                holder.animation.setAlpha ( 0f );
+//                holder.vShadow.setVisibility ( View.INVISIBLE );
+//            }
+//
+//            holder.glideThumb.setOnLongClickListener((View view)
+//                    -> startMediaViewer(mContext, "video/*", file.fullpath()));
+//
+//            holder.glideThumb.setOnClickListener ((View view) -> {
+//                int index = isNeedCamera ? holder.getAdapterPosition ( ) - 1 : holder.getAdapterPosition ( );
+//
+//                ShareFlag sync = ShareFlag.valueOf(mList.get(index).shareflag());
+//                if (ShareFlag.publish == sync || ShareFlag.pushing == sync)
+//                    return;
+//            });
+//
+//            holder.mDuration.setText(Util.getDurationString(file.getDuration()));
+//
+//            holder.setIsRecyclable ( true );
+//        }
+//    }
 
     @Override
     protected String mediaViewType() { return "video/*"; }
