@@ -195,17 +195,18 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
                     errorDlg(getString(R.string.msg_dev_err_null_id, buff_devname), 0);
                     return ;
                 }
-                buff_device = devid;
+                String devname = ((DocsResp)resp).device().devname;
+                if (isblank(devname))
+                    devname = buff_devname;
+
+                buff_device  = devid;
+                buff_devname = devname;
                 singleton.device(buff_device, buff_devname);
                 AlbumApp.prfConfig.device(singleton).persist();
 
-                runOnUiThread(()-> prefFragment.device.setEnabled(false));
-
-                if (prefFragment.btnRegistDev != null) {
-                    prefFragment.prefcateDev.removePreference(prefFragment.btnRegistDev);
-                    prefFragment.prefcateDev.removePreference(prefFragment.btnRestoreDev);
-                    prefFragment.btnRegistDev = null;
-                }
+                // This callback runs in the network thread.
+                final String nm = devname;
+                runOnUiThread(() -> prefFragment.showRegistered(devid, nm));
             }, showErrConfirm);
     }
 
