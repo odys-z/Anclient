@@ -1,11 +1,9 @@
 package io.oz.fpick.filter;
 
-import android.content.Context;
 import android.database.Cursor;
 import android.os.Bundle;
 
 import com.vincent.filepicker.Util;
-import com.vincent.filepicker.filter.callback.FilterResultCallback;
 import com.vincent.filepicker.filter.entity.AudioFile;
 import com.vincent.filepicker.filter.entity.Directory;
 import com.vincent.filepicker.filter.entity.ImageFile;
@@ -30,6 +28,8 @@ import androidx.loader.content.Loader;
 
 import io.odysz.anson.AnsonException;
 import io.odysz.common.Utils;
+import io.oz.fpick.AndroidFile;
+import io.oz.fpick.activity.BaseActivity;
 
 import static android.provider.BaseColumns._ID;
 import static android.provider.MediaStore.Files.FileColumns.MIME_TYPE;
@@ -44,8 +44,12 @@ import static android.provider.MediaStore.Video.VideoColumns.DURATION;
 
 
 /**
- * This class handling / creating AndroidFile instance provided by {@link FileFilterx} in the Android
- * callback style.
+ * Loader callbacks creating AndroidFile instances from the MediaStore cursor, then
+ * handing the directories to {@link BaseActivity#onDirsDelivered(List)}.
+ * <p>Registered once by {@link BaseActivity}.loadData() with
+ * {@link LoaderManager#initLoader(int, Bundle, LoaderManager.LoaderCallbacks)};
+ * {@link #onLoadFinished(Loader, Cursor)} is then called by LoaderManager on every
+ * (re-)delivery of the cursor, e.g. each time the activity is started again.</p>
  * <p>
  * Thanks to Vicent Woo, but this class is possibly a good sign of violating OO design principle.
  * Take a look at {@link #onCreateLoader(int, Bundle)} and {@link #TYPE_IMAGE}, etc.
@@ -57,17 +61,17 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
     public static final int TYPE_AUDIO = 2;
     public static final int TYPE_FILE  = 3;
 
-    private WeakReference<Context> context;
-    private final FilterResultCallback resultCallback;
+    /** Weak, as LoaderManager may keep this callback across the activity's recreation. */
+    private final WeakReference<BaseActivity> act;
 
     private int mType = TYPE_IMAGE;
     private String[] mSuffixArgs;
     private CursorLoader mLoader;
     private String mSuffixRegex;
+    private Cursor delivered;
 
-    public FileLoaderCallbackx(Context context, FilterResultCallback resultCallback, int type, String[] suffixArgs) {
-        this.context = new WeakReference<>(context);
-        this.resultCallback = resultCallback;
+    public FileLoaderCallbackx(BaseActivity act, int type, String[] suffixArgs) {
+        this.act = new WeakReference<>(act);
         this.mType = type;
         this.mSuffixArgs = suffixArgs;
         if (suffixArgs != null && suffixArgs.length > 0) {
@@ -75,21 +79,26 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
         }
     }
 
+    @Override
+    public void onLoaderReset(@NonNull Loader<Cursor> loader) {
+        delivered = null;
+    }
+
     @NonNull
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
         switch (mType) {
             case TYPE_IMAGE:
-                mLoader = new ImageLoader(context.get());
+                mLoader = new ImageLoader(act.get());
                 break;
             case TYPE_VIDEO:
-                mLoader = new VideoLoader(context.get());
+                mLoader = new VideoLoader(act.get());
                 break;
             case TYPE_AUDIO:
-                mLoader = new AudioLoader(context.get());
+                mLoader = new AudioLoader(act.get());
                 break;
             case TYPE_FILE:
-                mLoader = new FileLoader(context.get());
+                mLoader = new FileLoader(act.get());
                 break;
         }
 
@@ -98,7 +107,8 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
 
     @Override
     public void onLoadFinished(@NonNull Loader<Cursor> loader, Cursor data) {
-        if (data == null) return;
+        if (data == null || data == delivered) return;
+        delivered = data;
         try {
             switch (mType) {
             case TYPE_IMAGE:
@@ -120,14 +130,8 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
         }
     }
 
-    @Override
-    public void onLoaderReset(Loader<Cursor> loader) {
-
-    }
-
-    @SuppressWarnings("unchecked")
     private void onImageResult(Cursor data) throws IOException {
-        List<Directory<ImageFile>> directories = new ArrayList<>();
+        List<Directory<AndroidFile>> directories = new ArrayList<>();
 
         if (data.getPosition() != -1) {
             data.moveToPosition(-1);
@@ -147,7 +151,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             img.setOrientation(data.getInt(data.getColumnIndexOrThrow(ORIENTATION)));
 
             //Create a Directory
-            Directory<ImageFile> directory = new Directory<>();
+            Directory<AndroidFile> directory = new Directory<>();
             directory.setId(img.getLocalDirId());
             directory.setName(img.getLocalDirName());
             directory.setPath(img.path());
@@ -161,14 +165,13 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
 //            Utils.logi("%d, %s", directories.size(), directory.getName());
         }
 
-        if (resultCallback != null) {
-            resultCallback.onResult(directories);
-        }
+        BaseActivity a = act.get();
+        if (a != null)
+            a.onDirsDelivered(directories);
     }
 
-    @SuppressWarnings("unchecked")
     private void onVideoResult(final Cursor data) throws IOException {
-        List<Directory<VideoFile>> directories = new ArrayList<>();
+        List<Directory<AndroidFile>> directories = new ArrayList<>();
 
         if (data.getPosition() != -1) {
             data.moveToPosition(-1);
@@ -188,7 +191,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             video.setDuration(data.getLong(data.getColumnIndexOrThrow(DURATION)));
 
             //Create a Directory
-            Directory<VideoFile> directory = new Directory<>();
+            Directory<AndroidFile> directory = new Directory<>();
             directory.setId(video.getLocalDirId());
             directory.setName(video.getLocalDirName());
             directory.setPath(video.path());
@@ -201,14 +204,13 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             }
         }
 
-        if (resultCallback != null) {
-            resultCallback.onResult(directories);
-        }
+        BaseActivity a = act.get();
+        if (a != null)
+            a.onDirsDelivered(directories);
     }
 
-    @SuppressWarnings("unchecked")
     private void onAudioResult(Cursor data) throws IOException {
-        List<Directory<AudioFile>> directories = new ArrayList<>();
+        List<Directory<AndroidFile>> directories = new ArrayList<>();
 
         if (data.getPosition() != -1) {
             data.moveToPosition(-1);
@@ -226,7 +228,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             audio.setDuration(data.getLong(data.getColumnIndexOrThrow(DURATION)));
 
             //Create a Directory
-            Directory<AudioFile> directory = new Directory<>();
+            Directory<AndroidFile> directory = new Directory<>();
             directory.setName(Util.extractFileNameWithSuffix(Util.extractPathWithoutSeparator(audio.fullpath())));
             directory.setPath(audio.path());
 
@@ -238,16 +240,15 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             }
         }
 
-        if (resultCallback != null) {
-            resultCallback.onResult(directories);
-        }
+        BaseActivity a = act.get();
+        if (a != null)
+            a.onDirsDelivered(directories);
     }
 
-    @SuppressWarnings("unchecked")
     private void onFileResult(Cursor data) throws IOException {
         Utils.warn("[onFileResult]: %d", data.getCount());
 
-        List<Directory<NormalFile>> directories = new ArrayList<>();
+        List<Directory<AndroidFile>> directories = new ArrayList<>();
 
         if (data.getPosition() != -1) {
             data.moveToPosition(-1);
@@ -268,7 +269,7 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
                 file.mime = data.getString(data.getColumnIndexOrThrow(MIME_TYPE));
 
                 //Create a Directory
-                Directory<NormalFile> directory = new Directory<>();
+                Directory<AndroidFile> directory = new Directory<>();
                 directory.setName(Util.extractFileNameWithSuffix(Util.extractPathWithoutSeparator(file.fullpath())));
                 directory.setPath(Util.extractPathWithoutSeparator(file.fullpath()));
 
@@ -281,9 +282,9 @@ public class FileLoaderCallbackx implements LoaderManager.LoaderCallbacks<Cursor
             }
         }
 
-        if (resultCallback != null) {
-            resultCallback.onResult(directories);
-        }
+        BaseActivity a = act.get();
+        if (a != null)
+            a.onDirsDelivered(directories);
     }
 
     private boolean contains(String path) {

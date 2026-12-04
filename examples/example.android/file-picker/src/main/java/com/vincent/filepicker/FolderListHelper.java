@@ -36,8 +36,8 @@ public class FolderListHelper {
         if (mPopupWindow == null) {
             mContentView = LayoutInflater.from(ctx)
                     .inflate(R.layout.vw_layout_folder_list, null);
-            rv_folder = (RecyclerView) mContentView.findViewById(R.id.rv_folder);
-            mAdapter = new FolderListAdapter(ctx, new ArrayList<Directory>());
+            rv_folder = mContentView.findViewById(R.id.rv_folder);
+            mAdapter = new FolderListAdapter(ctx, new ArrayList<>());
             rv_folder.setAdapter(mAdapter);
             rv_folder.setLayoutManager(new LinearLayoutManager(ctx));
             mContentView.setFocusable(true);

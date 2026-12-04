@@ -39,7 +39,7 @@ import io.oz.albumtier.AlbumContext;
 import io.oz.fpick.AndroidFile;
 import io.oz.fpick.R;
 import io.oz.fpick.activity.BaseActivity;
-import io.oz.fpick.filter.FileFilterx;
+import io.oz.fpick.filter.FileLoaderCallbackx;
 
 import static io.odysz.common.LangExt.isblank;
 
@@ -48,7 +48,7 @@ import static io.odysz.common.LangExt.isblank;
  *
  * <h4>Issue of Design Optimization</h4>
  * <p>
- * All files are loaded via {@link FileFilterx} and the callback helper, which should be optimized in
+ * All files are loaded via {@link FileLoaderCallbackx}, which should be optimized in
  * the future, according to OOP principle.
  * </p>
  * <p>And should the parcel / de-parcel process be wrapped with Antson?</p>
@@ -60,23 +60,21 @@ import static io.odysz.common.LangExt.isblank;
  *      -&gt; linkAdapter() {
  *         link adapter extends BaseSynchronizer to the activity
  *      }
- *   -&gt; loadData() {
- *           FileFilterx.filter() with suffixes;
- *       }
- *   }
- *   - (LoaderManager.onChange) -&gt;
- *       new FileterLoaderCallbackx(results)
- *       .onLoadFinished(file-info) {
+ *   -&gt; onPostCreate() -&gt; loadData() {
+ *          LoaderManager.initLoader(new FileLoaderCallbackx(activity, type, suffixes));
+ *      }
+ *   - (LoaderManager, on each activity start) -&gt;
+ *       FileLoaderCallbackx.onLoadFinished(cursor) {
  *          ImageFile img = new ImageFile() for all file-info[i];
- *          directors.add(img)
- *          results.onResult(directories);
+ *          directories.add(img)
+ *          activity.onDirsLoaded(directories);
  *       }
  *
  *    // now the directories are ready to converted into file list
- *    BaseActivity.loadirs(directories) {
- *        adapter.refresh(file-list(directories)) {
- *            mList.addAll((Collection<? extends T>) list);
- *            // mList is used to bind view-holders, with help of Guild.
+ *    BaseActivity.onDirsLoaded(directories) -&gt; adapter.loadirs(directories) {
+ *        refreshSyncs(file-list(directories)) {
+ *            mList.addAll(list);
+ *            // mList is used to bind view-holders, with help of Glide.
  *        }
  *    }
  *    // and enjoy!</pre>
