@@ -1,0 +1,12 @@
+{ "type"       : "io.odysz.reflect.PeerSettings",
+  "tier_name"  : "docprofile",
+  "ansonMsg"   : "io.odysz.semantic.jprotocol.AnsonMsg",
+  "ansons"     : ["docprofile.ast.json"],
+  "scopeEnums" : [],
+  "javaEnums"  : [],
+  "ansonBody"  : "io.odysz.semantic.jprotocol.AnsonBody",
+  "anRequests" : [],
+  "cpp_include": ["io/odysz/gen/semantier.hpp", "io/odysz/gen/doctier.hpp"],
+  "cpp_gen"    : "../app/src/gen/doc_profile.hpp",
+  "java_gen"   : "../../../../semantic-jserv/semantic.jserv/src/main/java"
+}

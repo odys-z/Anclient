@@ -1,7 +1,8 @@
 { "type": "io.odysz.reflect.AnsonBodyAst",
   "A": {
     "login": "login", "logout": "logout", "pswd": "pswd",
-    "init": "init", "touch": "touch", "ping": "ping"
+    "init": "init", "touch": "touch", "ping": "ping",
+    "registLogin": "regist_login"
   },
   "dataAnclass": "io.odysz.semantic.jsession.AnSessionReq",
   "baseAnclass": "io.odysz.semantic.jprotocol.AnsonBody",
@@ -9,7 +10,8 @@
     "uid": {"dataAnclass": "string"},
     "token": {"dataAnclass": "string"},
     "iv": {"dataAnclass": "string"},
-    "deviceId": {"dataAnclass": "string"}
+    "deviceId": {"dataAnclass": "string"},
+    "devname": {"dataAnclass": "string"}
   },
   "ctors": [[[], []]]
 }
