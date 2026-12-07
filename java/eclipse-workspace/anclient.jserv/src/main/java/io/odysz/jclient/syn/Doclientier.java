@@ -306,7 +306,7 @@ public class Doclientier extends Semantier {
 			int totalBlocks = 0;
 
 			/* 
-			 * 2025-03-02 fix class casting error while pick ingfiles on Android.
+			 * 2025-03-02 fix class casting error while picking files on Android.
 			 * 2025-03-04 fix error of reading non-latin file name.
 			 */
 

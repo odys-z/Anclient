@@ -119,38 +119,92 @@ public class SessionClient {
 	 */
 	public static SessionClient loginWithUri(String servroot, String uri, String uid, String pswdPlain, String... mac)
 			throws IOException, SemanticException, AnsonException, SsException {
-		byte[] iv =   AESHelper2.getRandom();
-		String iv64 = AESHelper2.encode64(iv);
+		SessionClient c = loginAct(servroot, uri, AnSessionReq.A.login, uid, pswdPlain,
+								mac != null && mac.length > 0 ? mac[0] : null, null);
+
+		if (mac != null && mac.length > 0)
+			c.ssInfo().device(mac[0]);
+		return c;
+	}
+
+	/**
+	 * Login with a login act, and return a client instance (with session managed by jserv).
+	 *
+	 * <ul>
+	 * <li>{@link AnSessionReq.A#login}: web clients, see {@link #loginWithUri(String, String, String, String, String...)}.</li>
+	 * <li>{@link AnSessionReq.A#registLogin}: client devices. The device is found, restored or registered
+	 *     by the server, and its id is replied in {@link #ssInfo()}.device and in {@link #profile()},
+	 *     e.g. a DocProfile, to be saved by the client per domain.</li>
+	 * <li>{@link AnSessionReq.A#synLogin}: use {@link #synLogin(String, String, String, String, String)}.</li>
+	 * </ul>
+	 *
+	 * @param servroot
+	 * @param uri client uri, for the server's connection
+	 * @param a login act, see {@link AnSessionReq.A}
+	 * @param uid
+	 * @param pswdPlain
+	 * @param deviceId can be null, e.g. a device not registered yet
+	 * @param devname for registLogin, can be null
+	 * @return a SessionClient instance if login has succeed.
+	 * @since 0.5.27
+	 */
+	public static SessionClient loginAct(String servroot, String uri, String a, String uid, String pswdPlain,
+			String deviceId, String devname)
+			throws IOException, SemanticException, AnsonException, SsException {
+		String[] ivtk = token(uid, pswdPlain);
+		return post(servroot,
+				AnSessionReq.formatLoginAct(a, uid, ivtk[1], ivtk[0], deviceId, devname).uri(uri),
+				pswdPlain);
+	}
+
+	/**
+	 * Login from a synode to a peer synode, see {@link AnSessionReq.A#synLogin}.
+	 *
+	 * @param servroot the peer's jserv root
+	 * @param uri client uri, for the peer's connection
+	 * @param uid
+	 * @param pswdPlain
+	 * @param synodeId the id of the synode logging in
+	 * @return a SessionClient instance if login has succeed.
+	 * @since 0.5.27
+	 */
+	public static SessionClient synLogin(String servroot, String uri, String uid, String pswdPlain, String synodeId)
+			throws IOException, SemanticException, AnsonException, SsException {
+		String[] ivtk = token(uid, pswdPlain);
+		SessionClient c = post(servroot,
+				AnSessionReq.formatSynLogin(uid, ivtk[1], ivtk[0], synodeId).uri(uri),
+				pswdPlain);
+		c.ssInfo().device(synodeId);
+		return c;
+	}
+
+	/**
+	 * @return [iv64, tk64]
+	 */
+	static String[] token(String uid, String pswdPlain) throws SemanticException, SsException {
 		if (uid == null || pswdPlain == null)
 			throw new SemanticException("user id and password can not be null.");
-		String tk64;
+		byte[] iv =   AESHelper2.getRandom();
 		try {
-			tk64 = AESHelper2.encrypt(uid, pswdPlain, iv);
+			return new String[] {AESHelper2.encode64(iv), AESHelper2.encrypt(uid, pswdPlain, iv)};
 		} catch (GeneralSecurityException e) {
 			e.printStackTrace();
 			throw new SsException("AES encrpyt failed: %s\nCause: %s",
 								e.getMessage(), e.getCause().getMessage());
 		}
-		
-		AnsonMsg<AnSessionReq> req = AnSessionReq.formatLogin(uid, tk64, iv64, mac)
-										.uri(uri);
+	}
 
+	static SessionClient post(String servroot, AnsonMsg<AnSessionReq> req, String pswdPlain)
+			throws IOException, SemanticException, AnsonException, SsException {
 		HttpServClient httpClient = new HttpServClient();
-		String url = servUrl(servroot, Port.session); 
+		String url = servUrl(servroot, Port.session);
 
 		AnsonMsg<AnsonResp> resp = httpClient.post(url, req);
 		if (Clients.verbose)
 			Utils.logi(resp.toString());
 
-		if (AnsonMsg.MsgCode.ok == resp.code()) {
-			SessionClient c = new SessionClient(servroot, // myservRt,
-								(AnSessionResp) resp.body(0), pswdPlain);
-
-			if (mac != null && mac.length > 0)
-				c.ssInfo().device(mac[0]);
-		
-			return c;
-		}
+		if (AnsonMsg.MsgCode.ok == resp.code())
+			return new SessionClient(servroot, (AnSessionResp) resp.body(0), pswdPlain);
 		else throw new SsException(
 				"loging failed\ncode: %s\nerror: %s",
 				resp.code(), ((AnsonResp)resp.body(0)).msg());
