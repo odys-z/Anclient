@@ -14,6 +14,7 @@ import io.odysz.semantic.jprotocol.AnsonMsg;
 import io.odysz.semantic.jprotocol.JProtocol.OnError;
 import io.odysz.semantic.jprotocol.JProtocol.OnOk;
 import io.odysz.semantic.tier.docs.Device;
+import io.odysz.semantic.tier.docs.DocProfile;
 import io.odysz.semantics.SessionInf;
 import io.odysz.semantics.x.SemanticException;
 import io.oz.album.peer.Profiles;
@@ -31,6 +32,14 @@ public class AlbumContext {
      * Profiles loaded from server, not local config.
      */
     public Profiles profiles;
+
+    /**
+     * The device profile replied by the synode for the last login, see
+     * {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin}, with the domain, the synode
+     * and the device, whose id is to be saved by the client per domain.
+     * @since 0.7.6
+     */
+    public DocProfile docProfile;
 
     /**
      * <p>Design Notes:</p>
@@ -115,6 +124,9 @@ public class AlbumContext {
 
 	/**
      * Init with preferences. Not login yet.
+     *
+     * @param device the device id registered in the domain, or null if not registered yet.
+     * The device name is the same, unless set by {@link #devname(String)}.
      */
     public AlbumContext init(String family, String uid, String pswd, String device, String jservroot) {
         profiles = new Profiles(family);
@@ -143,7 +155,23 @@ public class AlbumContext {
     }
 
     /**
-     * Call {@link AsynClientier#asyLogin(String, String, String, Clients.OnLogin, OnError)} to login.
+     * Set the device name for registering the device, see {@link #login(Clients.OnLogin, OnError)}.
+     * @param name
+     * @return this
+     * @since 0.7.6
+    public AlbumContext devname(String name) {
+        device.devname = name;
+        return this;
+    }
+     */
+
+    /**
+     * Log in with {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin}, by calling
+     * {@link AsynClientier#asyRegistLogin(String, String, String, String, Clients.OnLogin, OnError)}.
+     *
+     * <p>The synode finds, restores or registers the device, and replies its id and the
+     * {@link #docProfile}. On success, the device id is updated in {@link #userInf} and the
+     * device, to be saved in the client's settings for the domain.</p>
      *
      * <p><b></b>Note:</b><br>
      * For Android client, don't call this directly. Call App's login instead.</p>
@@ -154,8 +182,19 @@ public class AlbumContext {
 
         Clients.init(jserv, verbose);
 
-        tier.asyLogin(uid, pswd, userInf.device,
+        tier.asyRegistLogin(uid, pswd, isblank(device.id) ? null : device.id, device.devname,
                 (client) -> {
+                    // since 0.7.6, the device id is decided by the synode
+                    device.id = client.ssInfo().device;
+                    userInf.device = device.id;
+                    if (client.profile() instanceof DocProfile) {
+                        docProfile = (DocProfile) client.profile();
+                        if (docProfile.device != null) {
+                            device.synode0 = docProfile.device.synode0;
+                            device.devname = docProfile.device.devname;
+                        }
+                    }
+
 				    state = ConnState.Online;
 				    client.openLink(sysuri, onHeartbeat, onLinkBroken, 19900); // 4 times failed in 3 min
 				    onOk.ok(client);

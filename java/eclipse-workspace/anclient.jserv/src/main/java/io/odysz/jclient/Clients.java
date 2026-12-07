@@ -104,6 +104,39 @@ public class Clients {
 	        }}, f("asyLoginByUri(%s)", uid)).start();
 	}
 	
+	/**
+	 * Login a client device asynchronously, with {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin}.
+	 * The device is found, restored or registered by the server; the device id is replied in
+	 * the client's ssInfo().device, and the profile, e.g. a DocProfile, in the client's profile().
+	 *
+	 * @param byuri client uri
+	 * @param uid
+	 * @param pswdPlain
+	 * @param deviceId can be null, for a device not registered yet in this domain
+	 * @param devname can be null
+	 * @param onOk
+	 * @param onErr on failure, with MsgCode.exSession and the server's message, which is a json
+	 * string for reason = device-not-synced | device-unknown | devname-used.
+	 * @since 0.5.27
+	 */
+	public static void asyRegistLogin(String byuri, String uid, String pswdPlain,
+			String deviceId, String devname, OnLogin onOk, OnError onErr) {
+		new Thread(new Runnable() {
+	        public void run() {
+	        	try {
+					SessionClient c = SessionClient.loginAct(servRt, byuri,
+							AnSessionReq.A.registLogin, uid, pswdPlain, deviceId, devname);
+					onOk.ok(c);
+				} catch (SsException e) {
+					onErr.err(MsgCode.exSession, e.getMessage());
+				} catch (SemanticException | AnsonException | IOException e) {
+					onErr.err(MsgCode.exIo, "Netwrok or server failed\nerror: %s %s",
+							e.getClass().getName(), e.getMessage());
+					e.printStackTrace();
+				}
+	        }}, f("asyRegistLogin(%s)", uid)).start();
+	}
+
 	/** Login asynchronously.
 	 * @deprecated replaced by {@link #asyLoginByUri(String, String, String, OnLogin, OnError, String...)}
 	 * @param uid

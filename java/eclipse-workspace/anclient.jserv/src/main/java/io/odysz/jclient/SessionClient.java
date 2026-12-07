@@ -180,8 +180,9 @@ public class SessionClient {
 
 	/**
 	 * @return [iv64, tk64]
+	 * @throws IOException 
 	 */
-	static String[] token(String uid, String pswdPlain) throws SemanticException, SsException {
+	static String[] token(String uid, String pswdPlain) throws SemanticException, SsException, IOException {
 		if (uid == null || pswdPlain == null)
 			throw new SemanticException("user id and password can not be null.");
 		byte[] iv =   AESHelper2.getRandom();

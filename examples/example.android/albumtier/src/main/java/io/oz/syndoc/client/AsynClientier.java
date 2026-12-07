@@ -57,6 +57,30 @@ public class AsynClientier extends Doclientier {
 		return this;
 	}
 
+	/**
+	 * Login a client device with {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin},
+	 * see {@link Clients#asyRegistLogin(String, String, String, String, String, OnLogin, OnError)}.
+	 *
+	 * @param uid
+	 * @param pswd
+	 * @param deviceId null if the device is not registered yet in this domain
+	 * @param devname can be null
+	 * @param ok
+	 * @param err
+	 * @return this
+	 * @since 0.7.6
+	 */
+	public AsynClientier asyRegistLogin(String uid, String pswd, String deviceId, String devname,
+			OnLogin ok, OnError err) {
+		Clients.asyRegistLogin(this.uri, uid, pswd, deviceId, devname, (client) -> {
+			this.client = client;
+			onLogin(client);
+			ok.ok(client);
+		}, err);
+
+		return this;
+	}
+
 	public void asyPing(OnOk ok, OnError err) {
 		new Thread(() -> {
 			try {
