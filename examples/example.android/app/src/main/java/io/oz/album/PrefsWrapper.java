@@ -18,7 +18,7 @@ import io.odysz.common.LangExt;
 import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.oz.R;
 import io.oz.album.client.AnPrefEntries;
-import io.oz.album.peer.Profiles;
+import io.odysz.semantic.tier.docs.DocProfile;
 import io.oz.albumtier.AlbumContext;
 
 /**
@@ -33,7 +33,7 @@ import io.oz.albumtier.AlbumContext;
  * Data type for saving preferences in Android. See
  * <a href='https://odys-z.github.io/docsync/issues.html#android-preferenceedit-saves-violate-oop-encapsulation-principle'>
  *     the issue with PreferenceEdit</a>.
- * <p>Do not confused with {@link io.oz.album.peer.Profiles}.</p>
+ * <p>Do not confused with {@link io.odysz.semantic.tier.docs.DocProfile}, the server's profile.</p>
  */
 public class PrefsWrapper extends Anson {
     public String homeName;
@@ -91,9 +91,13 @@ public class PrefsWrapper extends Anson {
         return config;
     }
 
-    public void policy2Prefs(SharedPreferences sharedPref, Profiles profiles) {
-        albumroot  = profiles.webnode;
-        landingUrl = profiles.home;
+    /**
+     * Save the server's profile, replied by the login, and persist.
+     * @since 0.7.6, with DocProfile, replacing album Profiles loaded with r/prefs
+     */
+    public void policy2Prefs(SharedPreferences sharedPref, DocProfile profile) {
+        albumroot  = profile.webroot;
+        landingUrl = profile.home;
 
         persist();
     }

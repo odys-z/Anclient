@@ -38,7 +38,6 @@ import io.odysz.semantics.x.SemanticException;
 import io.oz.AlbumApp;
 import io.oz.R;
 import io.oz.album.AssetHelper;
-import io.oz.album.peer.AlbumResp;
 import io.oz.album.webview.WebAlbumAct;
 import io.oz.albumtier.AlbumContext;
 import io.oz.fpick.activity.ComfirmDlg;
@@ -161,9 +160,9 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
             return;
         }
         try {
-            AlbumApp.login(singleton.pswd(), (resp) -> {
+            AlbumApp.login(singleton.pswd(), (client) -> {
                 prfConfig.persist();
-                confirmFormat(R.string.login_succeed, 3000, ((AlbumResp)resp).profiles().webnode);
+                confirmFormat(R.string.login_succeed, 3000, singleton.docProfile.webroot);
             }, showErrConfirm);
         } catch (Exception e) {
             Log.e(sysuri, e.getClass().getName() + e.getMessage());

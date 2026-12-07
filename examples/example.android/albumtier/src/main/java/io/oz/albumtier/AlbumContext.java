@@ -17,7 +17,6 @@ import io.odysz.semantic.tier.docs.Device;
 import io.odysz.semantic.tier.docs.DocProfile;
 import io.odysz.semantics.SessionInf;
 import io.odysz.semantics.x.SemanticException;
-import io.oz.album.peer.Profiles;
 import io.oz.album.peer.SynDocollPort;
 import io.oz.syndoc.client.AsynClientier;
 
@@ -29,14 +28,15 @@ public class AlbumContext {
     public static boolean verbose = false;
 
     /**
-     * Profiles loaded from server, not local config.
+     * The user's family (org), as configured. Since 0.7.6 the server's profile is {@link #docProfile}.
      */
-    public Profiles profiles;
+    public String family;
 
     /**
-     * The device profile replied by the synode for the last login, see
+     * The profile replied by the synode for the last login, see
      * {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin}, with the domain, the synode
-     * and the device, whose id is to be saved by the client per domain.
+     * and the device, whose id is to be saved by the client per domain, and the org's home page,
+     * the album web root and the synode's jserv (loaded with r/prefs after login before 0.7.6).
      * @since 0.7.6
      */
     public DocProfile docProfile;
@@ -129,7 +129,7 @@ public class AlbumContext {
      * The device name is the same, unless set by {@link #devname(String)}.
      */
     public AlbumContext init(String family, String uid, String pswd, String device, String jservroot) {
-        profiles = new Profiles(family);
+        this.family = family;
         userInf = new SessionInf(null, uid);
         userInf.device = device;
         this.pswd = pswd;

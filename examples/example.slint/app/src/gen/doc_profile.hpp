@@ -11,6 +11,7 @@
 #include <io/odysz/gen/semantier.hpp>
 #include <io/odysz/gen/doctier.hpp>
 
+
 namespace anson {
 
 class DocProfile : public anson::JProfile {
@@ -19,6 +20,8 @@ public:
     string domain;
     string synode;
     Device device;
+    string webroot;
+    string servroot;
 
     DocProfile() : JProfile() {
         Type(_type_);
@@ -32,6 +35,8 @@ inline static void register_docprofileAst(JsonOpt* ctx) {
         {"domain", {.dataAnclass="string"} },
         {"synode", {.dataAnclass="string"} },
         {"device", {.dataAnclass="io.odysz.semantic.tier.docs.Device"} },
+        {"webroot", {.dataAnclass="string"} },
+        {"servroot", {.dataAnclass="string"} },
        });
 
     entt::meta_factory <anson::DocProfile> ()
@@ -41,6 +46,8 @@ inline static void register_docprofileAst(JsonOpt* ctx) {
         .data<&anson::DocProfile::domain>("domain")
         .data<&anson::DocProfile::synode>("synode")
         .data<&anson::DocProfile::device>("device")
+        .data<&anson::DocProfile::webroot>("webroot")
+        .data<&anson::DocProfile::servroot>("servroot")
         ;
 
         //
@@ -53,6 +60,10 @@ inline static void register_docprofileAst(JsonOpt* ctx) {
                     return entt::forward_as_meta(concrete.synode);
                 if ("device" == fieldname)
                     return entt::forward_as_meta(concrete.device);
+                if ("webroot" == fieldname)
+                    return entt::forward_as_meta(concrete.webroot);
+                if ("servroot" == fieldname)
+                    return entt::forward_as_meta(concrete.servroot);
             }
 
             if (ctx->has_ast(ast->baseAnclass)) {

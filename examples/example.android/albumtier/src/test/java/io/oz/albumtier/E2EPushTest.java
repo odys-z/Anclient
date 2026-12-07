@@ -43,7 +43,8 @@ import io.odysz.semantic.tier.docs.ShareFlag;
  *
  * <p>Device logins tested, see AnSessionReq.A#registLogin:</p>
  * <ol>
- * <li>regist_login without a device id: registered, the id prefixed with the synode's id;</li>
+ * <li>regist_login without a device id: registered, the id prefixed with the synode's id,
+ *     with the profile, including the album web root and the synode's jserv;</li>
  * <li>regist_login with the replied id: the same device;</li>
  * <li>regist_login without an id, with the same device name: the same device, restored;</li>
  * <li>login (legacy) with an unknown device id: rejected;</li>
@@ -103,6 +104,9 @@ class E2EPushTest {
 		assertTrue(device.startsWith(prf.synode),
 				String.format("Device id %s is not prefixed with synode %s.", device, prf.synode));
 		assertFalse(isblank(prf.domain));
+		// merged from album Profiles (r/prefs), required by the app
+		assertFalse(isblank(prf.servroot), "No servroot in the profile.");
+		assertFalse(isblank(prf.webroot), "No webroot in the profile.");
 		System.out.printf("[E2E] registered device %s (%s) at %s, domain %s%n",
 				device, devname, prf.synode, prf.domain);
 

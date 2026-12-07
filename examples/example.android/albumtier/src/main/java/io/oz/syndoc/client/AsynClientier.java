@@ -103,6 +103,11 @@ public class AsynClientier extends Doclientier {
 	 *
 	 * @return this
 	 */
+	/**
+	 * @deprecated since 0.7.6, the profile is replied by the login, see AlbumContext#docProfile.
+	 * Only for synodes before 0.8.4.
+	 */
+	@Deprecated
 	public AsynClientier asyGetSettings(OnOk onOk, OnError... onErr) {
 	  new Thread(() -> {
 		try {

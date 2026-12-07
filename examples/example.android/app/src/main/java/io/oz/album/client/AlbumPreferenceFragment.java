@@ -186,7 +186,8 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
                     stringValue : String.format("%s [%s]", stringValue, buff_device));
             }
             else if (eqk(R.string.key_home, k)) {
-                singleton.profiles.home(stringValue);
+                if (singleton.docProfile != null)
+                    singleton.docProfile.home = stringValue;
                 preference.setSummary(stringValue);
             }
             return true;

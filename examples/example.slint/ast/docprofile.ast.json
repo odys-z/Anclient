@@ -4,7 +4,9 @@
   "fields" : {
     "domain": {"dataAnclass": "string"},
     "synode": {"dataAnclass": "string"},
-    "device": {"dataAnclass": "io.odysz.semantic.tier.docs.Device"}
+    "device": {"dataAnclass": "io.odysz.semantic.tier.docs.Device"},
+    "webroot": {"dataAnclass": "string"},
+    "servroot": {"dataAnclass": "string"}
   },
   "ctorsemantics": []
 }
