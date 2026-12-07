@@ -74,4 +74,6 @@
     <string name="msg_dev_not_synced">此设备（%1$s）注册于节点 %2$s，尚未同步到本节点。请稍后再试，或登录到 %2$s。</string>
     <string name="msg_dev_unknown">此设备（%1$s）未在域 %2$s 注册。请在设置中重新输入设备名，注册为新设备。</string>
     <string name="msg_devname_used">设备名 %1$s 已被 %2$s 的其他用户使用，请在设置中换一个名字。</string>
+    <!-- since 0.7.6, selecting a synode at startup, see WelcomeAct.selectSynode() -->
+    <string name="t_select_synode">选择节点</string>
 </resources>

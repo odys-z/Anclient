@@ -66,7 +66,9 @@ public class AlbumApp extends Application {
 
                 // save the device id replied by the synode, and the profile
                 SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(context);
-                prfConfig.device(clientext).policy2Prefs(sharedPref, prf);
+                prfConfig.device(clientext)
+                         .connected(prfConfig.jservlist == null ? null : prfConfig.jservlist.entry())
+                         .policy2Prefs(sharedPref, prf);
 
                 clientext.jserv(prfConfig.jserv());
                 if (onOk != null)

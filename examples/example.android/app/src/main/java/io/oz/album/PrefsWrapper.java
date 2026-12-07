@@ -10,6 +10,7 @@ import android.content.res.Resources;
 import androidx.preference.ListPreference;
 
 import java.io.IOException;
+import java.util.ArrayList;
 
 import io.odysz.anson.Anson;
 import io.odysz.anson.AnsonField;
@@ -40,6 +41,13 @@ public class PrefsWrapper extends Anson {
 
     /** Anson string for load and save {@link SharedPreferences} */
     public AnPrefEntries jservlist;
+
+    /**
+     * Synodes (ids, i.e. entries of {@link #jservlist}) this app has logged in to successfully,
+     * for selecting one at startup, see {@link #connectedIx()}.
+     * @since 0.7.6
+     */
+    public ArrayList<String> connected;
     public String uid;
     public String device;
     public String devname;
@@ -103,10 +111,33 @@ public class PrefsWrapper extends Anson {
     }
 
     /**
-     * Write jservs list through shared preferences.
-     *
-     * @return this
+     * Record the current synode, {@link #jservlist}'s entry, as connected.
+     * @return this (not persisted)
+     * @since 0.7.6
      */
+    public PrefsWrapper connected(String synode) {
+        if (isblank(synode)) return this;
+        if (connected == null)
+            connected = new ArrayList<>();
+        if (!connected.contains(synode))
+            connected.add(synode);
+        return this;
+    }
+
+    /**
+     * @return indices in {@link #jservlist} of the synodes connected previously
+     * @since 0.7.6
+     */
+    public int[] connectedIx() {
+        if (connected == null || jservlist == null || jservlist.entries == null)
+            return new int[0];
+        ArrayList<Integer> ix = new ArrayList<>();
+        for (int i = 0; i < jservlist.entries.length; i++)
+            if (connected.contains(jservlist.entries[i]))
+                ix.add(i);
+        return ix.stream().mapToInt(Integer::intValue).toArray();
+    }
+
     public PrefsWrapper jservs(AnPrefEntries anlist) {
         this.jservlist = anlist;
         return this;

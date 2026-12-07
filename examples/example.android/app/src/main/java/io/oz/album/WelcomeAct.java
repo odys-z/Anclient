@@ -40,6 +40,7 @@ import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.documentfile.provider.DocumentFile;
@@ -224,26 +225,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             if (clientext.needSetup() || AlbumApp.prfConfig.needSetup())
                 // settings are cleared
                 startPrefsAct();
-            else {
-                clientext
-                        .pswd(AlbumApp.prfConfig.pswd())
-                        .jserv(AlbumApp.prfConfig.jserv());
-
-                AlbumApp.login(clientext.pswd(),
-                    (client) -> {
-                        runOnUiThread(this::reloadAlbum);
-                        uploadShares();
-                    },
-                    (code, t, args) -> {
-                        // since 0.7.6, coded rejections tell the user what to do
-                        int rejected = AlbumApp.loginRejection(code, args);
-                        if (rejected != 0)
-                            runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(args)));
-                        else
-                            showStatus(R.string.t_login_failed, clientext.userInf.uid(),
-                                    AlbumApp.prfConfig.jserv());
-                    });
-            }
+            else
+                // since 0.7.6, select a synode if connected to more than one
+                selectSynode(this::login);
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
         }
@@ -452,6 +436,75 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 .showDlg(this, "")
                 .live(8000);
     }
+    /**
+     * Log in to the synode selected in preferences.
+     * @since 0.7.6, extracted for logging in after selecting a synode
+     */
+    void login() {
+        try {
+            clientext
+                    .pswd(AlbumApp.prfConfig.pswd())
+                    .jserv(AlbumApp.prfConfig.jserv());
+
+            AlbumApp.login(clientext.pswd(),
+                (client) -> {
+                    runOnUiThread(this::reloadAlbum);
+                    uploadShares();
+                },
+                (code, t, args) -> {
+                    // since 0.7.6, coded rejections tell the user what to do
+                    int rejected = AlbumApp.loginRejection(code, args);
+                    if (rejected != 0)
+                        runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(args)));
+                    else
+                        showStatus(R.string.t_login_failed, clientext.userInf.uid(),
+                                AlbumApp.prfConfig.jserv());
+                });
+        } catch (Exception e) {
+            showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
+        }
+    }
+
+    /**
+     * Let the user select the synode to log in to, if this app has connected to more than one
+     * of the preferences' synodes; otherwise go on with the current one.
+     * Cancelling keeps the current synode.
+     *
+     * @param then called after selecting (in the UI thread), e.g. logging in
+     * @since 0.7.6
+     */
+    void selectSynode(Runnable then) {
+        PrefsWrapper c = AlbumApp.prfConfig;
+        int[] ix = c.connectedIx();
+        if (ix.length <= 1) {
+            then.run();
+            return;
+        }
+
+        String[] items = new String[ix.length];
+        int checked = 0;
+        for (int i = 0; i < ix.length; i++) {
+            items[i] = String.format("%s\n%s", c.jservlist.entries[ix[i]], c.jservlist.entVals[ix[i]]);
+            if (ix[i] == c.jservlist.ix)
+                checked = i;
+        }
+
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.t_select_synode)
+            .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                c.jservlist.select(ix[which]);
+                c.persist();
+                dialog.dismiss();
+                then.run();
+            })
+            .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+                dialog.dismiss();
+                then.run();
+            })
+            .setCancelable(false)
+            .show();
+    }
+
     void showStatus(int template, Object... args) {
         runOnUiThread(() -> {
             String templ = getString(template);
