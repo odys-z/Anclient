@@ -77,6 +77,7 @@ import io.odysz.semantic.tier.docs.IFileDescriptor;
 import io.odysz.semantic.tier.docs.ShareFlag;
 import io.oz.AlbumApp;
 import io.oz.R;
+import io.oz.album.client.AnPrefEntries;
 import io.oz.album.client.PrefsContentActivity;
 import io.oz.album.webview.VWebAlbum;
 import io.oz.album.webview.WebAlbumAct;
@@ -226,8 +227,8 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 // settings are cleared
                 startPrefsAct();
             else
-                // since 0.7.6, select a synode if connected to more than one
-                selectSynode(this::login);
+                // since 0.7.6, select a synode if the preferences have more than one
+                selectSynode(R.string.t_select_synode, this::login, this::login);
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
         }
@@ -438,6 +439,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     }
     /**
      * Log in to the synode selected in preferences.
+     * If the synode can't be reached, offer to select another one, see {@link #selectSynode(int, Runnable, Runnable)}.
      * @since 0.7.6, extracted for logging in after selecting a synode
      */
     void login() {
@@ -456,9 +458,13 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                     int rejected = AlbumApp.loginRejection(code, args);
                     if (rejected != 0)
                         runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(args)));
-                    else
+                    else {
                         showStatus(R.string.t_login_failed, clientext.userInf.uid(),
                                 AlbumApp.prfConfig.jserv());
+                        // the synode is not reachable: try another one
+                        if (code == AnsonMsg.MsgCode.exIo)
+                            runOnUiThread(() -> selectSynode(R.string.t_select_other_synode, this::login, null));
+                    }
                 });
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
@@ -466,40 +472,36 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     }
 
     /**
-     * Let the user select the synode to log in to, if this app has connected to more than one
-     * of the preferences' synodes; otherwise go on with the current one.
-     * Cancelling keeps the current synode.
+     * Let the user select the synode to log in to, from all the synodes in preferences,
+     * i.e. the ones added by the user, if there are more than one; otherwise call onCancel.
      *
+     * @param title dialog's title
      * @param then called after selecting (in the UI thread), e.g. logging in
+     * @param onCancel called on cancel, or if there's no choice; can be null
      * @since 0.7.6
      */
-    void selectSynode(Runnable then) {
-        PrefsWrapper c = AlbumApp.prfConfig;
-        int[] ix = c.connectedIx();
-        if (ix.length <= 1) {
-            then.run();
+    void selectSynode(int title, Runnable then, Runnable onCancel) {
+        AnPrefEntries synodes = AlbumApp.prfConfig.jservlist;
+        if (synodes == null || synodes.entries == null || synodes.entries.length <= 1) {
+            if (onCancel != null) onCancel.run();
             return;
         }
 
-        String[] items = new String[ix.length];
-        int checked = 0;
-        for (int i = 0; i < ix.length; i++) {
-            items[i] = String.format("%s\n%s", c.jservlist.entries[ix[i]], c.jservlist.entVals[ix[i]]);
-            if (ix[i] == c.jservlist.ix)
-                checked = i;
-        }
+        String[] items = new String[synodes.entries.length];
+        for (int i = 0; i < items.length; i++)
+            items[i] = String.format("%s\n%s", synodes.entries[i], synodes.entVals[i]);
 
         new AlertDialog.Builder(this)
-            .setTitle(R.string.t_select_synode)
-            .setSingleChoiceItems(items, checked, (dialog, which) -> {
-                c.jservlist.select(ix[which]);
-                c.persist();
+            .setTitle(title)
+            .setSingleChoiceItems(items, Math.max(synodes.ix, 0), (dialog, which) -> {
+                synodes.select(which);
+                AlbumApp.prfConfig.persist();
                 dialog.dismiss();
                 then.run();
             })
             .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
                 dialog.dismiss();
-                then.run();
+                if (onCancel != null) onCancel.run();
             })
             .setCancelable(false)
             .show();
