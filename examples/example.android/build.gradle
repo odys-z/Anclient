@@ -20,7 +20,7 @@ allprojects {
 
         anclient_ver = '[0.5.27,)'
         jserv_ver = '[1.6.1,2.0.0-SNAPSHOT)'
-        syndoc_lib_ver = '[0.5.25,)'
+        syndoc_lib_ver = '[0.5.26,)'
 
         sourceCompatibility = JavaVersion.VERSION_1_8
     }
