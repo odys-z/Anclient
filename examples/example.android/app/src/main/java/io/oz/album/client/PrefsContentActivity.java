@@ -33,7 +33,6 @@ import java.util.Objects;
 
 import io.odysz.common.LangExt;
 import io.odysz.semantic.jprotocol.JProtocol;
-import io.odysz.semantic.tier.docs.DocsResp;
 import io.odysz.semantics.x.SemanticException;
 import io.oz.AlbumApp;
 import io.oz.R;
@@ -163,7 +162,7 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
             AlbumApp.login(singleton.pswd(), (client) -> {
                 prfConfig.persist();
                 confirmFormat(R.string.login_succeed, 3000, singleton.docProfile.webroot);
-            }, showErrConfirm);
+            }, loginErr);
         } catch (Exception e) {
             Log.e(sysuri, e.getClass().getName() + e.getMessage());
             showErrConfirm.err(MsgCode.exGeneral,
@@ -172,7 +171,24 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
     }
 
     /**
-     * when succeed, deep write preference: device
+     * Login errors: coded rejections (since 0.7.6), see {@link AlbumApp#loginRejection(MsgCode, String...)},
+     * tell the user what to do; others are shown by {@link #showErrConfirm}.
+     */
+    JProtocol.OnError loginErr = (c, t, args) -> {
+        int rejected = AlbumApp.loginRejection(c, args);
+        if (rejected != 0)
+            errorDlg(getString(rejected, AlbumApp.rejectionReasons(args)), 0);
+        else this.showErrConfirm.err(c, t, args);
+    };
+
+    /**
+     * Register, restore or rename the device, then deep write preference: device.
+     *
+     * <p>Since 0.7.6, this is a login with regist_login: the synode finds the device of
+     * {@link #buff_device}, or restores the user's device named {@link #buff_devname}, or
+     * registers a new one, and renames it if the name is changed. The old request for
+     * registering devices is refused by synodes since 0.8.4.</p>
+     *
      * @param btn clicked button
      */
     public void onRegisterDevice(View btn) {
@@ -180,33 +196,28 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
             confirm(R.string.msg_blank_device, 3000);
             return;
         }
-
-        if (singleton.tier.client == null) {
-            confirm(R.string.msg_login_required, 3000);
+        if (isblank(singleton.pswd())) {
+            confirm(R.string.err_empty_pswd, 3000);
             return;
         }
 
-        singleton.tier.asyRegisterDevice(buff_device, buff_devname,
-            (resp) -> {
-                String devid = ((DocsResp)resp).device().id;
-                if (isblank(devid)) {
-                    // still wrong at sever side
-                    errorDlg(getString(R.string.msg_dev_err_null_id, buff_devname), 0);
-                    return ;
-                }
-                String devname = ((DocsResp)resp).device().devname;
-                if (isblank(devname))
-                    devname = buff_devname;
-
+        singleton.device(buff_device, buff_devname);
+        try {
+            AlbumApp.login(singleton.pswd(), (client) -> {
+                // AlbumApp.login() has saved the device replied by the synode
+                final String devid = singleton.device.id;
+                final String nm = singleton.device.devname;
                 buff_device  = devid;
-                buff_devname = devname;
-                singleton.device(buff_device, buff_devname);
-                AlbumApp.prfConfig.device(singleton).persist();
+                buff_devname = nm;
 
                 // This callback runs in the network thread.
-                final String nm = devname;
                 runOnUiThread(() -> prefFragment.showRegistered(devid, nm));
-            }, showErrConfirm);
+            }, loginErr);
+        } catch (Exception e) {
+            Log.e(sysuri, e.getClass().getName() + e.getMessage());
+            showErrConfirm.err(MsgCode.exGeneral,
+                getString(R.string.err_pref_login, e.getClass().getName(), e.getMessage()));
+        }
     }
 
     /**

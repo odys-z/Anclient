@@ -23,16 +23,19 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
+import io.odysz.jclient.Clients;
 import io.odysz.jclient.SessionClient;
 import io.odysz.jclient.syn.Doclientier;
 import io.odysz.jclient.syn.IFileProvider;
+import io.odysz.semantic.jprotocol.AnsonMsg.MsgCode;
 import io.odysz.semantic.jprotocol.AnsonResp;
-import io.odysz.semantic.jserv.x.SsException;
 import io.odysz.semantic.tier.docs.Device;
 import io.odysz.semantic.tier.docs.DocProfile;
+import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantic.tier.docs.DocsResp;
 import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.odysz.semantic.tier.docs.ShareFlag;
+import io.odysz.semantics.x.SemanticException;
 
 /**
  * End-to-end device login and push of a photo to a running synode, the way the Android app does it:
@@ -47,6 +50,7 @@ import io.odysz.semantic.tier.docs.ShareFlag;
  *     with the profile, including the album web root and the synode's jserv;</li>
  * <li>regist_login with the replied id: the same device;</li>
  * <li>regist_login without an id, with the same device name: the same device, restored;</li>
+ * <li>regist_login with an id issued by no synode: MsgCode.ext, DocsException.DeviceUnknown;</li>
  * <li>login (legacy) with an unknown device id: rejected;</li>
  * <li>login (legacy) with the registered id: accepted.</li>
  * </ol>
@@ -116,8 +120,23 @@ class E2EPushTest {
 		// 3. regist_login without an id, the same name: restored
 		assertEquals(device, loginDevice(org, uid, pswd, null, devname, jserv).device.id);
 
+		// 3b. regist_login with an id issued by no synode: a coded rejection, DocsException.DeviceUnknown
+		String[] rejected = new String[1];
+		MsgCode[] rejcode = new MsgCode[1];
+		CountDownLatch done = new CountDownLatch(1);
+		Clients.asyRegistLogin(AlbumContext.sysuri, uid, pswd, "unknown-" + nonce, null,
+			(client) -> done.countDown(),
+			(code, msg, args) -> {
+				rejcode[0]  = code;
+				rejected[0] = args == null || args.length == 0 ? null : args[0];
+				done.countDown();
+			});
+		assertTrue(done.await(30, TimeUnit.SECONDS), "regist_login timeout: " + jserv);
+		assertEquals(MsgCode.ext, rejcode[0]);
+		assertEquals(DocsException.DeviceUnknown, (int) Double.parseDouble(rejected[0]));
+
 		// 4. legacy login with an unknown device id: rejected
-		SsException ex = assertThrows(SsException.class, () ->
+		SemanticException ex = assertThrows(SemanticException.class, () ->
 			SessionClient.loginWithUri(jserv, AlbumContext.sysuri, uid, pswd, "unknown-" + nonce));
 		assertTrue(ex.getMessage().contains("not registered"), ex.getMessage());
 

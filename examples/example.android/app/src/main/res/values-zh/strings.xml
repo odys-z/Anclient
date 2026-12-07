@@ -69,4 +69,9 @@
     <string name="msg_share_no_file"     >没有可保存的文件：只能分享文件到 Album。</string>
     <string name="msg_share_need_storage">保存分享的文件需要存储权限。</string>
     <string name="msg_share_wait_login"  >%d 个分享的文件已保存在本机，登录后将会备份。</string>
+    <!-- since 0.7.6, coded login rejections -->
+    <string name="msg_upgrade_client">节点已不再支持此版本的应用，请升级应用。</string>
+    <string name="msg_dev_not_synced">此设备（%1$s）注册于节点 %2$s，尚未同步到本节点。请稍后再试，或登录到 %2$s。</string>
+    <string name="msg_dev_unknown">此设备（%1$s）未在域 %2$s 注册。请在设置中重新输入设备名，注册为新设备。</string>
+    <string name="msg_devname_used">设备名 %1$s 已被 %2$s 的其他用户使用，请在设置中换一个名字。</string>
 </resources>

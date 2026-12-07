@@ -234,8 +234,15 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                         runOnUiThread(this::reloadAlbum);
                         uploadShares();
                     },
-                    (code, t, args) -> showStatus(R.string.t_login_failed, clientext.userInf.uid(),
-                            AlbumApp.prfConfig.jserv()));
+                    (code, t, args) -> {
+                        // since 0.7.6, coded rejections tell the user what to do
+                        int rejected = AlbumApp.loginRejection(code, args);
+                        if (rejected != 0)
+                            runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(args)));
+                        else
+                            showStatus(R.string.t_login_failed, clientext.userInf.uid(),
+                                    AlbumApp.prfConfig.jserv());
+                    });
             }
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());

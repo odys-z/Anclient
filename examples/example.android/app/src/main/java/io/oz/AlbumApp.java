@@ -17,6 +17,7 @@ import io.odysz.jclient.Clients;
 import io.odysz.semantic.jprotocol.JProtocol;
 import io.odysz.semantic.jprotocol.AnsonMsg.MsgCode;
 import io.odysz.semantic.tier.docs.DocProfile;
+import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantics.x.SemanticException;
 import io.oz.album.PrefsWrapper;
 import io.oz.albumtier.AlbumContext;
@@ -53,8 +54,10 @@ public class AlbumApp extends Application {
                 Anson.verbose = AlbumContext.verbose;
                 DocProfile prf = clientext.docProfile;
 
-                Utils.logi("Profile replied by login,\nsession:%s\nprofile:%s",
-                        client.ssInfo().toBlock(), prf == null ? null : prf.toBlock());
+                try {
+                    Utils.logi("Profile replied by login,\nsession:%s\nprofile:%s",
+                            client.ssInfo().toBlock(), prf == null ? null : prf.toBlock());
+                } catch (Exception e) { e.printStackTrace(); }
 
                 if (prf == null || isblank(prf.webroot)) {
                     onErr.err(MsgCode.exGeneral, context.getString(R.string.log_prof_err));
@@ -72,5 +75,39 @@ public class AlbumApp extends Application {
             else if (AlbumContext.verbose)
                 Utils.warn("####################\n[AlbumContext.verbose] Application logged in without updating settings.");
         }, onErr);
+    }
+
+    /**
+     * The message of a coded login rejection, replied by synodes (since 0.8.4) with MsgCode.ext,
+     * see DocsException.UpgradeClient, DeviceNotSynced, DeviceUnknown and DevnameUsed.
+     * The error callback's args are [code, reason-0, reason-1, ...], see
+     * Clients.asyRegistLogin(), and the reasons are the message's format arguments.
+     *
+     * @param c error code
+     * @param args error callback's args
+     * @return the message's string id, or 0 if not a coded rejection
+     * @since 0.7.6
+     */
+    public static int loginRejection(MsgCode c, String... args) {
+        if (c != MsgCode.ext || args == null || args.length == 0)
+            return 0;
+        int code;
+        try { code = (int) Double.parseDouble(args[0]); }
+        catch (Exception e) { return 0; }
+
+        return code == DocsException.UpgradeClient   ? R.string.msg_upgrade_client
+             : code == DocsException.DeviceNotSynced ? R.string.msg_dev_not_synced
+             : code == DocsException.DeviceUnknown   ? R.string.msg_dev_unknown
+             : code == DocsException.DevnameUsed     ? R.string.msg_devname_used
+             : 0;
+    }
+
+    /**
+     * @param args error callback's args, [code, reason-0, reason-1, ...]
+     * @return the reasons, as format arguments of {@link #loginRejection(MsgCode, String...)}'s message
+     */
+    public static Object[] rejectionReasons(String... args) {
+        return args == null || args.length <= 1 ? new Object[0]
+             : java.util.Arrays.copyOfRange((Object[]) args, 1, args.length);
     }
 }

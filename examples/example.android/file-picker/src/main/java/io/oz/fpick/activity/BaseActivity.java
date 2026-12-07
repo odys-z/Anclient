@@ -108,6 +108,7 @@ public abstract class BaseActivity extends FragmentActivity
             rl_done.setVisibility(View.GONE);
         else
             rl_done.setVisibility(View.VISIBLE);
+        enableDone();
 
         tb_pick = findViewById(R.id.tb_pick);
         ll_folder = findViewById(R.id.ll_folder);
@@ -271,6 +272,24 @@ public abstract class BaseActivity extends FragmentActivity
     public void onEndingJserv(String resName) {
         ProgressBar b = findViewById(R.id.pb_video_pick);
         if (b != null) runOnUiThread(() -> b.setVisibility(View.GONE));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        enableDone();
+    }
+
+    /**
+     * Disable "Done" if the login failed, e.g. the synode rejected the device or this version
+     * of the app: the picked files couldn't be uploaded. The user is told why by the login.
+     * @since 0.7.6
+     */
+    void enableDone() {
+        if (rl_done == null) return;
+        boolean failed = AlbumContext.initWithErrorCtx(null).state() == AlbumContext.ConnState.LoginFailed;
+        rl_done.setEnabled(!failed);
+        rl_done.setAlpha(failed ? 0.4f : 1f);
     }
 
     public void onselect(AndroidFile file) {
