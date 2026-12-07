@@ -19,12 +19,17 @@ import io.odysz.semantic.jprotocol.AnsonMsg.MsgCode;
 import io.odysz.semantic.tier.docs.DocProfile;
 import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantics.x.SemanticException;
+import io.oz.album.KeystoreSecret;
 import io.oz.album.PrefsWrapper;
 import io.oz.albumtier.AlbumContext;
+import io.oz.albumtier.ISecret;
 
 public class AlbumApp extends Application {
 
     public static PrefsWrapper prfConfig;
+
+    /** Sealing passwords saved per domain, see PrefsWrapper#domains. @since 0.7.6 */
+    public static ISecret secret;
     public static Context context;
 
     public AlbumApp() {
@@ -35,6 +40,7 @@ public class AlbumApp extends Application {
     public void onCreate() {
         super.onCreate();
         context = getApplicationContext();
+        secret = new KeystoreSecret();
     }
 
     /**
@@ -66,7 +72,9 @@ public class AlbumApp extends Application {
 
                 // save the device id replied by the synode, and the profile
                 SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(context);
-                prfConfig.device(clientext).policy2Prefs(sharedPref, prf);
+                prfConfig.device(clientext)
+                         .saveDomain(clientext, prf, secret)
+                         .policy2Prefs(sharedPref, prf);
 
                 clientext.jserv(prfConfig.jserv());
                 if (onOk != null)

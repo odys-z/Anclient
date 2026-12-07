@@ -91,6 +91,7 @@ import io.oz.album.webview.VWebAlbum;
 import io.oz.album.webview.WebAlbumAct;
 import io.oz.album.webview.WebViewJavaScriptInterface;
 import io.oz.albumtier.AlbumContext;
+import io.oz.albumtier.Synodomains.Credentials;
 import io.oz.albumtier.SharingLocator;
 import io.oz.fpick.AndroidFile;
 import io.oz.fpick.PickingMode;
@@ -455,9 +456,20 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
      */
     void login() {
         try {
+            // since 0.7.6, log in with the credentials of the selected synode's domain
+            PrefsWrapper c = AlbumApp.prfConfig;
+            Credentials cr = c.credentials(c.jservlist == null ? null : c.jservlist.entry(), AlbumApp.secret);
+            if (cr == null) {
+                // no password known for the synode: the user enters it in settings and logs in there
+                showStatus(R.string.msg_enter_pswd, c.jservlist == null ? "" : c.jservlist.entry());
+                startPrefsAct();
+                return;
+            }
+            clientext.userInf.uid(cr.uid);
             clientext
-                    .pswd(AlbumApp.prfConfig.pswd())
-                    .jserv(AlbumApp.prfConfig.jserv());
+                    .device(cr.device, c.devname)
+                    .pswd(cr.pswd)
+                    .jserv(c.jserv());
 
             AlbumApp.login(clientext.pswd(),
                 (client) -> {
@@ -613,7 +625,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     }
 
     /** Idle fading of the main FAB: {delay ms, alpha}. Touching it (even when invisible) restores it. */
-    static final float[][] fabFades = new float[][] { {30_000, 0.4f}, {60_000, 0.1f}, {90_000, 0f} };
+    static final float[][] fabFades = new float[][] { {15_000, 0.4f}, {20_000, 0.20f}, {30_000, 0.1f}, {50_000, 0f} };
     final Handler fabFader = new Handler(Looper.getMainLooper());
 
     /** Make the main FAB opaque, and restart the idle fading, unless the menu is open. */

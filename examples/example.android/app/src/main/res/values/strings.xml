@@ -106,6 +106,7 @@
     <!-- since 0.7.6, coded login rejections, see AlbumApp.loginRejection() -->
     <string name="msg_upgrade_client">This version of the app is no longer supported by the synode. Please upgrade the app.</string>
     <string name="msg_dev_not_synced">This device (%1$s) is registered at synode %2$s, and is not synchronized here yet. Please try again later, or log in to %2$s.</string>
+    <string name="msg_enter_pswd">No password saved for synode %s. Please enter the password in settings, then log in.</string>
     <string name="msg_dev_unknown">This device (%1$s) is not registered in domain %2$s. Enter the device name again in settings to register it as a new device.</string>
     <string name="msg_devname_used">The device name %1$s is used by another user of %2$s. Please choose another name in settings.</string>
     <!-- since 0.7.6, selecting a synode, see WelcomeAct.selectSynode() -->

@@ -72,6 +72,7 @@
     <!-- since 0.7.6, coded login rejections -->
     <string name="msg_upgrade_client">節點已不再支持此版本的應用，請升級應用。</string>
     <string name="msg_dev_not_synced">此設備（%1$s）註冊於節點 %2$s，尚未同步到本節點。請稍後再試，或登錄到 %2$s。</string>
+    <string name="msg_enter_pswd">沒有節點 %s 的密碼，請在設定中輸入密碼後登錄。</string>
     <string name="msg_dev_unknown">此設備（%1$s）未在域 %2$s 註冊。請在設置中重新輸入設備名，註冊為新設備。</string>
     <string name="msg_devname_used">設備名 %1$s 已被 %2$s 的其他用戶使用，請在設置中換一個名字。</string>
     <!-- since 0.7.6, selecting a synode, see WelcomeAct.selectSynode() -->

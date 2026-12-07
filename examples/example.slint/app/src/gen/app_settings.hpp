@@ -22,6 +22,7 @@ public:
     map<string, string> jservs;
     DocProfile profile;
     string local;
+    string pswd;
 
     DomainSettings() : Anson() {
         Type(_type_);
@@ -37,6 +38,7 @@ inline static void register_domainsettingsAst(JsonOpt* ctx) {
         {"jservs", {.dataAnclass="map<string, string"} },
         {"profile", {.dataAnclass="io.odysz.semantic.tier.docs.DocProfile"} },
         {"local", {.dataAnclass="string"} },
+        {"pswd", {.dataAnclass="string"} },
        });
 
     entt::meta_factory <anson::DomainSettings> ()
@@ -48,6 +50,7 @@ inline static void register_domainsettingsAst(JsonOpt* ctx) {
         .data<&anson::DomainSettings::jservs>("jservs")
         .data<&anson::DomainSettings::profile>("profile")
         .data<&anson::DomainSettings::local>("local")
+        .data<&anson::DomainSettings::pswd>("pswd")
         ;
 
         //
@@ -64,6 +67,8 @@ inline static void register_domainsettingsAst(JsonOpt* ctx) {
                     return entt::forward_as_meta(concrete.profile);
                 if ("local" == fieldname)
                     return entt::forward_as_meta(concrete.local);
+                if ("pswd" == fieldname)
+                    return entt::forward_as_meta(concrete.pswd);
             }
 
             if (ctx->has_ast(ast->baseAnclass)) {

@@ -15,6 +15,7 @@ public class DomainSettings extends Anson {
 	public HashMap<String, String> jservs;
 	public DocProfile profile;
 	public String local;
+	public String pswd;
 
 	public DomainSettings() { }
 }

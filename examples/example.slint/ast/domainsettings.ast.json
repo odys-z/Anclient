@@ -6,7 +6,8 @@
     "synode" : {"dataAnclass": "string"},
     "jservs" : {"dataAnclass": "map<string, string"},
     "profile": {"dataAnclass": "io.odysz.semantic.tier.docs.DocProfile"},
-    "local"  : {"dataAnclass": "string"}
+    "local"  : {"dataAnclass": "string"},
+    "pswd"   : {"dataAnclass": "string"}
   },
   "ctorsemantics": []
 }

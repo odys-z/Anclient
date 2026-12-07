@@ -25,6 +25,7 @@
             android:title="@string/userid_title" />
         <EditTextPreference
             android:key="@string/pswd_key"
+            android:persistent="false"
             android:inputType="textPassword"
             android:defaultValue=""
             android:dialogLayout="@layout/pref_dialog_pswd"

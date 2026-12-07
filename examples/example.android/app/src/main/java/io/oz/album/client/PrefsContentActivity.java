@@ -1,5 +1,6 @@
 package io.oz.album.client;
 
+import io.oz.albumtier.Synodomains.Credentials;
 import static io.odysz.common.LangExt.eq;
 import static io.odysz.common.LangExt.f;
 import static io.odysz.common.LangExt.ifnull;
@@ -159,6 +160,10 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
             return;
         }
         try {
+            // the device of the selected synode's domain, if logged in before; none for a new domain
+            Credentials cr = prfConfig.credentials(prfConfig.jservlist == null ? null : prfConfig.jservlist.entry(), AlbumApp.secret);
+            singleton.device(cr == null ? null : cr.device, prfConfig.devname);
+
             AlbumApp.login(singleton.pswd(), (client) -> {
                 prfConfig.persist();
                 confirmFormat(R.string.login_succeed, 3000, singleton.docProfile.webroot);
