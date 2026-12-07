@@ -25,6 +25,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.Menu;
@@ -578,11 +580,13 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             public void handleOnBackPressed() { fabCollapse(true); }
         };
         getOnBackPressedDispatcher().addCallback(this, fabBack);
+        fabWake();
     }
 
     void fabExpand() {
         fabExpanded = true;
         fabBack.setEnabled(true);
+        fabWake(); // stays opaque while the menu is open
 
         View scrim = findViewById(R.id.fab_scrim);
         scrim.animate().cancel();
@@ -606,6 +610,40 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
         findViewById(R.id.fab_main).animate().rotation(45f).setDuration(200)
                 .setInterpolator(new OvershootInterpolator()).start();
+    }
+
+    /** Idle fading of the main FAB: {delay ms, alpha}. Touching it (even when invisible) restores it. */
+    static final float[][] fabFades = new float[][] { {30_000, 0.4f}, {60_000, 0.1f}, {90_000, 0f} };
+    final Handler fabFader = new Handler(Looper.getMainLooper());
+
+    /** Make the main FAB opaque, and restart the idle fading, unless the menu is open. */
+    void fabWake() {
+        View fab = findViewById(R.id.fab_main);
+        if (fab == null) return;
+        fabFader.removeCallbacksAndMessages(null);
+        fabFadeTo(fab, 1f);
+        if (fabExpanded) return;
+        for (float[] f : fabFades)
+            fabFader.postDelayed(() -> fabFadeTo(fab, f[1]), (long) f[0]);
+    }
+
+    static void fabFadeTo(View fab, float alpha) {
+        if (fab.getAlpha() == alpha) return;
+        // the animator's settings are shared with rotating and docking, so set them all
+        fab.animate().alpha(alpha).setStartDelay(0).setDuration(alpha == 1f ? 150 : 600)
+           .setInterpolator(new DecelerateInterpolator()).start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fabWake();
+    }
+
+    @Override
+    protected void onPause() {
+        fabFader.removeCallbacksAndMessages(null);
+        super.onPause();
     }
 
     /**
@@ -676,6 +714,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getRawX(); downY = e.getRawY();
+                    fabWake();
                     dx = fab.getX() - downX; dy = fab.getY() - downY;
                     dragging = false;
                     fab.setPressed(true);
@@ -725,6 +764,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         if (!fabExpanded) return;
         fabExpanded = false;
         if (fabBack != null) fabBack.setEnabled(false);
+        fabWake();
 
         View scrim = findViewById(R.id.fab_scrim);
         View menu  = findViewById(R.id.fab_menu);
