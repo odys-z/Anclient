@@ -77,4 +77,15 @@
     <!-- since 0.7.6, selecting a synode, see WelcomeAct.selectSynode() -->
     <string name="t_select_synode">選擇節點</string>
     <string name="t_select_other_synode">無法連接節點，請選擇其它節點</string>
+    <!-- since 0.7.6, the welcome FAB and the synode dialog, see SynodePicker -->
+    <string name="btn_fab_main">添加或切換節點</string>
+    <string name="btn_fab_image">圖片</string>
+    <string name="btn_fab_video">視頻</string>
+    <string name="btn_fab_audio">音頻</string>
+    <string name="btn_fab_file">文件</string>
+    <string name="btn_select_synode">節點</string>
+    <string name="t_synode_current">當前節點</string>
+    <string name="t_synode_current_is">當前：%1$s</string>
+    <string name="t_synode_unvisited">尚未登錄過</string>
+    <string name="t_synode_domain">域 · %1$s</string>
 </resources>

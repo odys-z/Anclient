@@ -10,6 +10,7 @@ import android.content.res.Resources;
 import androidx.preference.ListPreference;
 
 import java.io.IOException;
+import java.util.HashMap;
 
 import io.odysz.anson.Anson;
 import io.odysz.anson.AnsonField;
@@ -45,6 +46,14 @@ public class PrefsWrapper extends Anson {
     public String devname;
     public String albumroot;
     public String pswd;
+
+    /**
+     * The profiles replied by synodes' logins, keyed by the synode entries in {@link #jservlist},
+     * for showing synodes by org and domain (the scanned list has only synode ids and jservs).
+     * A synode never logged in has no profile here.
+     * @since 0.7.6
+     */
+    public HashMap<String, DocProfile> synprofiles;
 
     /** key to persist preference */
     private static final String json_k = "json";
@@ -98,6 +107,13 @@ public class PrefsWrapper extends Anson {
     public void policy2Prefs(SharedPreferences sharedPref, DocProfile profile) {
         albumroot  = profile.webroot;
         landingUrl = profile.home;
+
+        // the synode just logged in, to be shown in its org and domain
+        String synode = jservlist == null ? null : jservlist.entry();
+        if (!isblank(synode)) {
+            if (synprofiles == null) synprofiles = new HashMap<>();
+            synprofiles.put(synode, profile);
+        }
 
         persist();
     }
@@ -153,6 +169,15 @@ public class PrefsWrapper extends Anson {
         listJserv.setTitle(jservlist.entry());
         listJserv.setSummary(jservlist.entryVal());
         return this;
+    }
+
+    /**
+     * @param synode an entry of {@link #jservlist}
+     * @return the profile replied by the synode's last login, or null if never logged in
+     * @since 0.7.6
+     */
+    public DocProfile synprofile(String synode) {
+        return synprofiles == null || synode == null ? null : synprofiles.get(synode);
     }
 
     public ExpSyncDoc template() {

@@ -15,4 +15,48 @@
         <item name="android:textColorSecondary">@color/material_dynamic_secondary30</item>
         <item name="android:textColorPrimary">@color/material_dynamic_primary0</item>
     </style>
+
+    <!-- since 0.7.6: Material components (FAB) in the AppCompat app theme -->
+    <style name="ThemeOverlay.Album.Fab" parent="Theme.MaterialComponents.Light.Bridge">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorSecondary">@color/colorPrimary</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+    </style>
+
+    <!-- labels are stretched to the same width, see Album.FabRow -->
+    <style name="Album.FabLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@drawable/bg_fab_label</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">@color/fab_label_text</item>
+        <item name="android:textSize">@dimen/fab_label_text</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Album.FabMini" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="fabSize">mini</item>
+        <item name="tint">@android:color/white</item>
+    </style>
+
+    <!-- match_parent in the wrap_content menu: every row gets the widest row's width -->
+    <style name="Album.FabRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:layout_marginBottom">@dimen/fab_row_gap</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
 </resources>

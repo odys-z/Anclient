@@ -28,24 +28,29 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.Menu;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.hbisoft.pickit.DeviceHelper;
 import com.vincent.filepicker.Constant;
 
@@ -79,6 +84,7 @@ import io.oz.AlbumApp;
 import io.oz.R;
 import io.oz.album.client.AnPrefEntries;
 import io.oz.album.client.PrefsContentActivity;
+import io.oz.album.client.widgets.SynodePicker;
 import io.oz.album.webview.VWebAlbum;
 import io.oz.album.webview.WebAlbumAct;
 import io.oz.album.webview.WebViewJavaScriptInterface;
@@ -143,6 +149,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         wv.addJavascriptInterface(new WebViewJavaScriptInterface(this, (String d) -> {
             if (bool(d)) {
                 requiresFullscreen = true;
+                fabCollapse(false);
                 findViewById(R.id.bar_home_actions).setVisibility(View.GONE);
                 findViewById(R.id.tv_status).setVisibility(View.GONE);
 
@@ -169,9 +176,10 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
         errCtx = new AndErrorCtx().context(this);
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP)
-            // Since API 21, https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory
-            findViewById(R.id.btn_pick_file).setVisibility(View.GONE);
+        // since 0.7.6, the adding buttons and synode selecting are in the FAB
+        // (min sdk 26, file picking since API 21 is always available,
+        // https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)
+        setupFab();
 
         if (pickMediaStarter == null)
             pickMediaStarter = registerForActivityResult(
@@ -356,6 +364,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 attrs.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
                 getWindow().setAttributes(attrs);
 
+                fabCollapse(false);
                 findViewById(R.id.bar_home_actions).setVisibility(View.GONE);
                 if(this.getSupportActionBar() != null)
                     getSupportActionBar().hide();
@@ -487,24 +496,256 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             return;
         }
 
-        String[] items = new String[synodes.entries.length];
-        for (int i = 0; i < items.length; i++)
-            items[i] = String.format("%s\n%s", synodes.entries[i], synodes.entVals[i]);
-
-        new AlertDialog.Builder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(items, Math.max(synodes.ix, 0), (dialog, which) -> {
-                synodes.select(which);
+        SynodePicker.show(this, title, AlbumApp.prfConfig, false,
+            (ix) -> {
+                synodes.select(ix);
                 AlbumApp.prfConfig.persist();
-                dialog.dismiss();
                 then.run();
-            })
-            .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
-                dialog.dismiss();
-                if (onCancel != null) onCancel.run();
-            })
-            .setCancelable(false)
-            .show();
+            },
+            onCancel);
+    }
+
+    /**
+     * The FAB's synode button: always show the synodes, and log in to the selected one,
+     * unless it's the current one and already online.
+     * @since 0.7.6
+     */
+    void pickSynode() {
+        AnPrefEntries synodes = AlbumApp.prfConfig.jservlist;
+        if (synodes == null || synodes.entries == null || synodes.entries.length == 0) {
+            startPrefsAct();
+            return;
+        }
+
+        SynodePicker.show(this, R.string.t_select_synode, AlbumApp.prfConfig, true,
+            (ix) -> {
+                if (ix == synodes.ix && clientext.state() == ConnState.Online)
+                    return;
+                synodes.select(ix);
+                AlbumApp.prfConfig.persist();
+                clearStatus();
+                login();
+            },
+            null);
+    }
+
+    /* ---------------- the speed-dial FAB, since 0.7.6 ---------------- */
+
+    /** Rows of the FAB menu, from top to bottom. */
+    static final int[] fabRows = new int[] {
+            R.id.row_btn_select_synode, R.id.row_btn_pick_file,
+            R.id.row_btn_pick_audio, R.id.row_btn_pick_video, R.id.row_btn_pick_image };
+
+    /** Mini FAB and its label, pairs of (button, label). */
+    static final int[][] fabItems = new int[][] {
+            {R.id.btn_select_synode, R.id.lbl_btn_select_synode},
+            {R.id.btn_pick_file,  R.id.lbl_btn_pick_file},
+            {R.id.btn_pick_audio, R.id.lbl_btn_pick_audio},
+            {R.id.btn_pick_video, R.id.lbl_btn_pick_video},
+            {R.id.btn_pick_image, R.id.lbl_btn_pick_image} };
+
+    boolean fabExpanded;
+    OnBackPressedCallback fabBack;
+
+    /** Activity-private (not in PrefsWrapper): which side the FAB is docked to, and its height in fraction. */
+    static final String fab_left = "fab.left", fab_y = "fab.y";
+
+    @SuppressLint("ClickableViewAccessibility")
+    void setupFab() {
+        FloatingActionButton fab = findViewById(R.id.fab_main);
+        fab.setOnClickListener(v -> { if (fabExpanded) fabCollapse(true); else fabExpand(); });
+        fab.setOnTouchListener(new FabDragger());
+
+        // restore the dragged position, also after rotating (configChanges: no recreating)
+        View parent = findViewById(R.id.bar_home_actions);
+        parent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) {
+                fabCollapse(false);
+                restoreFabPos();
+            }
+        });
+        findViewById(R.id.fab_scrim).setOnClickListener(v -> fabCollapse(true));
+
+        for (int[] item : fabItems) {
+            View btn = findViewById(item[0]);
+            btn.setOnClickListener(this);
+            // touching the label is the same as touching the button
+            findViewById(item[1]).setOnClickListener(v -> btn.performClick());
+        }
+
+        fabBack = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() { fabCollapse(true); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, fabBack);
+    }
+
+    void fabExpand() {
+        fabExpanded = true;
+        fabBack.setEnabled(true);
+
+        View scrim = findViewById(R.id.fab_scrim);
+        scrim.animate().cancel();
+        scrim.setVisibility(View.VISIBLE);
+        scrim.animate().alpha(1f).setDuration(180).start();
+
+        View menu = findViewById(R.id.fab_menu);
+        boolean below = placeFabMenu();
+        menu.setVisibility(View.VISIBLE);
+        float rise = getResources().getDisplayMetrics().density * 16;
+        // the nearest row (bottom) comes first
+        for (int i = fabRows.length - 1, k = 0; i >= 0; i--, k++) {
+            View row = findViewById(fabRows[i]);
+            row.animate().cancel();
+            row.setAlpha(0f);
+            row.setTranslationY(below ? -rise : rise);
+            row.animate().alpha(1f).translationY(0f)
+               .setStartDelay(k * 30L).setDuration(160)
+               .setInterpolator(new DecelerateInterpolator()).start();
+        }
+
+        findViewById(R.id.fab_main).animate().rotation(45f).setDuration(200)
+                .setInterpolator(new OvershootInterpolator()).start();
+    }
+
+    /**
+     * Place the menu beside the main FAB, wherever it's dragged to: mini FABs aligned with the main
+     * FAB's center, labels toward the screen's center (flipped with RTL when the FAB is on the left),
+     * above the FAB, or below it if there is no room above.
+     * @return true if placed below the FAB
+     */
+    boolean placeFabMenu() {
+        View parent = findViewById(R.id.bar_home_actions);
+        View fab    = findViewById(R.id.fab_main);
+        View menu   = findViewById(R.id.fab_menu);
+
+        boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
+        menu.setLayoutDirection(left ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        menu.measure(View.MeasureSpec.makeMeasureSpec(parent.getWidth(), View.MeasureSpec.AT_MOST),
+                     View.MeasureSpec.makeMeasureSpec(parent.getHeight(), View.MeasureSpec.AT_MOST));
+        int mw = menu.getMeasuredWidth(), mh = menu.getMeasuredHeight();
+
+        View mini = findViewById(R.id.btn_pick_image);
+        int miniW = mini.getMeasuredWidth() > 0 ? mini.getMeasuredWidth() : fab.getWidth();
+        float inset = (fab.getWidth() - miniW) / 2f;
+        float x = left ? fab.getX() + inset : fab.getX() + fab.getWidth() - inset - mw;
+        menu.setX(Math.max(0, Math.min(x, parent.getWidth() - mw)));
+
+        float gap = getResources().getDisplayMetrics().density * 12;
+        float y = fab.getY() - gap - mh;
+        boolean below = y < 0;
+        if (below)
+            y = Math.min(fab.getY() + fab.getHeight() + gap, parent.getHeight() - mh);
+        menu.setY(Math.max(0, y));
+        return below;
+    }
+
+    void restoreFabPos() {
+        View parent = findViewById(R.id.bar_home_actions);
+        View fab = findViewById(R.id.fab_main);
+        if (parent.getWidth() == 0 || fab.getWidth() == 0) return;
+
+        SharedPreferences p = getPreferences(MODE_PRIVATE);
+        if (!p.contains(fab_y)) return; // never dragged, stay at bottom|end
+        fab.post(() -> {
+            float[] b = fabBounds(parent, fab);
+            fab.setX(p.getBoolean(fab_left, false) ? b[0] : b[1]);
+            fab.setY(b[2] + p.getFloat(fab_y, 1f) * (b[3] - b[2]));
+        });
+    }
+
+    /** @return [minX, maxX, minY, maxY] of the main FAB, keeping the margin */
+    float[] fabBounds(View parent, View fab) {
+        float m = getResources().getDimension(R.dimen.fab_margin);
+        return new float[] { m, parent.getWidth() - fab.getWidth() - m,
+                             m, parent.getHeight() - fab.getHeight() - m };
+    }
+
+    /**
+     * Drags the main FAB, docking it to the nearer side on release, and saves the position.
+     * A touch without moving is a click.
+     */
+    class FabDragger implements View.OnTouchListener {
+        float dx, dy, downX, downY;
+        boolean dragging;
+        final int slop = ViewConfiguration.get(WelcomeAct.this).getScaledTouchSlop();
+
+        @Override
+        public boolean onTouch(View fab, MotionEvent e) {
+            View parent = (View) fab.getParent();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX(); downY = e.getRawY();
+                    dx = fab.getX() - downX; dy = fab.getY() - downY;
+                    dragging = false;
+                    fab.setPressed(true);
+                    return true;
+
+                case MotionEvent.ACTION_MOVE:
+                    if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
+                        dragging = true;
+                        fab.setPressed(false);
+                        fabCollapse(false);
+                    }
+                    if (dragging) {
+                        float[] b = fabBounds(parent, fab);
+                        fab.setX(Math.max(b[0], Math.min(e.getRawX() + dx, b[1])));
+                        fab.setY(Math.max(b[2], Math.min(e.getRawY() + dy, b[3])));
+                    }
+                    return true;
+
+                case MotionEvent.ACTION_UP:
+                    fab.setPressed(false);
+                    if (!dragging) {
+                        fab.performClick();
+                        return true;
+                    }
+                    float[] b = fabBounds(parent, fab);
+                    boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
+                    fab.animate().x(left ? b[0] : b[1]).setDuration(200)
+                       .setInterpolator(new DecelerateInterpolator()).start();
+                    getPreferences(MODE_PRIVATE).edit()
+                        .putBoolean(fab_left, left)
+                        .putFloat(fab_y, b[3] > b[2] ? (fab.getY() - b[2]) / (b[3] - b[2]) : 1f)
+                        .apply();
+                    return true;
+
+                case MotionEvent.ACTION_CANCEL:
+                    fab.setPressed(false);
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * @param animate false for hiding immediately, e.g. when going fullscreen
+     */
+    void fabCollapse(boolean animate) {
+        if (!fabExpanded) return;
+        fabExpanded = false;
+        if (fabBack != null) fabBack.setEnabled(false);
+
+        View scrim = findViewById(R.id.fab_scrim);
+        View menu  = findViewById(R.id.fab_menu);
+        View fab   = findViewById(R.id.fab_main);
+
+        if (!animate) {
+            scrim.animate().cancel();
+            scrim.setAlpha(0f);
+            scrim.setVisibility(View.GONE);
+            menu.setVisibility(View.GONE);
+            fab.animate().cancel();
+            fab.setRotation(0f);
+            return;
+        }
+
+        scrim.animate().alpha(0f).setDuration(150)
+             .withEndAction(() -> { if (!fabExpanded) scrim.setVisibility(View.GONE); }).start();
+        for (int id : fabRows)
+            findViewById(id).animate().alpha(0f).setStartDelay(0).setDuration(120).start();
+        menu.postDelayed(() -> { if (!fabExpanded) menu.setVisibility(View.GONE); }, 130);
+        fab.animate().rotation(0f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
     }
 
     void showStatus(int template, Object... args) {
@@ -768,7 +1009,11 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     @Override
     public void onClick(@NonNull View v) {
         int id = v.getId();
-        if (id == R.id.btn_pick_image)
+        fabCollapse(false);
+
+        if (id == R.id.btn_select_synode)
+            pickSynode();
+        else if (id == R.id.btn_pick_image)
             startPickMedia(ImagePickActivity.class);
         else if (id == R.id.btn_pick_video)
             startPickMedia(VideoPickActivity.class);

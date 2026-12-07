@@ -142,9 +142,7 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
 
     /**
      * Is eq(getString(strk), k)?
-     * @param strk
-     * @param k
-     * @return
+     * @return true: eq
      */
     boolean eqk(int strk, String k) { return eq(getString(strk), k); }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- since 0.7.6, the welcome FAB -->
+    <dimen name="fab_margin">20dp</dimen>
+    <dimen name="fab_row_gap">14dp</dimen>
+    <dimen name="fab_label_text">14sp</dimen>
+</resources>

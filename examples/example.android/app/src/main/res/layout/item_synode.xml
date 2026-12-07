@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A synode in the synode dialog, showing its name only. Since 0.7.6 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="30dp"
+    android:layout_marginTop="2dp"
+    android:background="@drawable/bg_synode_item"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+
+    <ImageView
+        android:id="@+id/synode_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="14dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_synode"
+        android:tint="@color/synode_text_secondary" />
+
+    <TextView
+        android:id="@+id/synode_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/synode_text"
+        android:textSize="16sp" />
+
+    <ImageView
+        android:id="@+id/synode_check"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:contentDescription="@string/t_synode_current"
+        android:src="@drawable/ic_synode_check"
+        android:tint="@color/colorPrimary"
+        android:visibility="invisible" />
+</LinearLayout>

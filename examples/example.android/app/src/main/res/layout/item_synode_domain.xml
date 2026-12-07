@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A domain's group header in the synode dialog. Since 0.7.6 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/synode_domain"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:letterSpacing="0.08"
+    android:maxLines="1"
+    android:paddingStart="42dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="2dp"
+    android:textAllCaps="true"
+    android:textColor="@color/synode_text_secondary"
+    android:textSize="11sp"
+    android:textStyle="bold" />

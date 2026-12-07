@@ -111,4 +111,15 @@
     <!-- since 0.7.6, selecting a synode, see WelcomeAct.selectSynode() -->
     <string name="t_select_synode">Select synode</string>
     <string name="t_select_other_synode">Cannot reach the synode. Select another one</string>
+    <!-- since 0.7.6, the welcome FAB and the synode dialog, see SynodePicker -->
+    <string name="btn_fab_main">Add or switch synode</string>
+    <string name="btn_fab_image">Images</string>
+    <string name="btn_fab_video">Videos</string>
+    <string name="btn_fab_audio">Audios</string>
+    <string name="btn_fab_file">Files</string>
+    <string name="btn_select_synode">Synodes</string>
+    <string name="t_synode_current">Current synode</string>
+    <string name="t_synode_current_is">Current: %1$s</string>
+    <string name="t_synode_unvisited">Not logged in yet</string>
+    <string name="t_synode_domain">Domain · %1$s</string>
 </resources>

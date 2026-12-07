@@ -10,4 +10,15 @@
     <color name="red">#ff0000</color>
     <color name="yellow">#00ff00</color>
     <color name="blue">#0000ff</color>
+
+    <!-- since 0.7.6, the welcome FAB and the synode dialog -->
+    <color name="fab_scrim">#99000000</color>
+    <!-- 50% opaque white --><color name="fab_label_bg">#80FFFFFF</color>
+    <color name="fab_label_text">#DE000000</color>
+    <color name="synode_dlg_bg">#FFFFFFFF</color>
+    <color name="synode_ripple">#33008577</color>
+    <color name="synode_selected_bg">#1F008577</color>
+    <color name="synode_text">#DE000000</color>
+    <color name="synode_text_secondary">#8A000000</color>
+    <color name="synode_divider">#1F000000</color>
 </resources>

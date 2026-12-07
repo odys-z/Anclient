@@ -2,7 +2,6 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/activity_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -27,86 +26,132 @@
 
     </LinearLayout>
 
-    <LinearLayout
+    <!-- Since 0.7.6, the speed-dial FAB, replacing the four adding buttons.
+         Hidden as a whole when the album is fullscreen; see WelcomeAct.fab* -->
+    <FrameLayout
         android:id="@+id/bar_home_actions"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="bottom|center_horizontal"
-        android:orientation="horizontal"
-        android:paddingLeft="16dp"
-        android:paddingTop="15dp"
-        android:paddingRight="16dp"
-        android:paddingBottom="16dp"
+        android:layout_height="match_parent"
+        android:theme="@style/ThemeOverlay.Album.Fab"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        tools:context="com.vincent.filepickersample.MainActivity">
+        app:layout_constraintTop_toTopOf="parent">
 
-        <Button
-            android:id="@+id/btn_pick_file"
+        <View
+            android:id="@+id/fab_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
+            android:background="@color/fab_scrim"
+            android:clickable="true"
+            android:focusable="false"
+            android:visibility="gone" />
+
+        <!-- placed beside the main FAB, wherever it's dragged to, see WelcomeAct.placeFabMenu();
+             rows are match_parent, so all have the widest row's width -->
+        <LinearLayout
+            android:id="@+id/fab_menu"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#DFF1F1F1"
-            android:maxWidth="64sp"
-            android:minWidth="56sp"
-            android:onClick="onClick"
-            android:paddingLeft="0dp"
-            android:paddingRight="0dp"
-            android:text="@string/btn_add_file"
-            android:textSize="12sp"
-            tools:ignore="TouchTargetSizeCheck" />
+            android:layout_gravity="top|start"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <Button
-            android:id="@+id/btn_pick_audio"
+            <LinearLayout
+                android:id="@+id/row_btn_select_synode"
+                style="@style/Album.FabRow"
+                android:layout_marginBottom="28dp">
+
+                <TextView
+                    android:id="@+id/lbl_btn_select_synode"
+                    style="@style/Album.FabLabel"
+                    android:text="@string/btn_select_synode" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_select_synode"
+                    style="@style/Album.FabMini"
+                    android:contentDescription="@string/btn_select_synode"
+                    app:srcCompat="@drawable/ic_synode" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_btn_pick_file"
+                style="@style/Album.FabRow">
+
+                <TextView
+                    android:id="@+id/lbl_btn_pick_file"
+                    style="@style/Album.FabLabel"
+                    android:text="@string/btn_fab_file" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_pick_file"
+                    style="@style/Album.FabMini"
+                    android:contentDescription="@string/btn_fab_file"
+                    app:srcCompat="@drawable/ic_fab_file" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_btn_pick_audio"
+                style="@style/Album.FabRow">
+
+                <TextView
+                    android:id="@+id/lbl_btn_pick_audio"
+                    style="@style/Album.FabLabel"
+                    android:text="@string/btn_fab_audio" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_pick_audio"
+                    style="@style/Album.FabMini"
+                    android:contentDescription="@string/btn_fab_audio"
+                    app:srcCompat="@drawable/ic_fab_audio" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_btn_pick_video"
+                style="@style/Album.FabRow">
+
+                <TextView
+                    android:id="@+id/lbl_btn_pick_video"
+                    style="@style/Album.FabLabel"
+                    android:text="@string/btn_fab_video" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_pick_video"
+                    style="@style/Album.FabMini"
+                    android:contentDescription="@string/btn_fab_video"
+                    app:srcCompat="@drawable/ic_fab_video" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_btn_pick_image"
+                style="@style/Album.FabRow">
+
+                <TextView
+                    android:id="@+id/lbl_btn_pick_image"
+                    style="@style/Album.FabLabel"
+                    android:text="@string/btn_fab_image" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_pick_image"
+                    style="@style/Album.FabMini"
+                    android:contentDescription="@string/btn_fab_image"
+                    app:srcCompat="@drawable/ic_fab_image" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_main"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10sp"
-            android:background="#DFF1F1F1"
-            android:maxWidth="64sp"
-            android:minWidth="56sp"
-            android:onClick="onClick"
-            android:paddingLeft="0dp"
-            android:paddingRight="0dp"
-            android:text="@string/btn_add_audio"
-            android:textSize="12sp"
-            tools:ignore="TouchTargetSizeCheck" />
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/fab_margin"
+            android:contentDescription="@string/btn_fab_main"
+            android:tooltipText="@string/btn_fab_main"
+            app:tint="@android:color/white"
+            app:srcCompat="@drawable/ic_fab_add" />
 
-        <Button
-            android:id="@+id/btn_pick_video"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10sp"
-            android:background="#DFF1F1F1"
-            android:maxWidth="64sp"
-            android:minWidth="56sp"
-            android:onClick="onClick"
-            android:paddingLeft="0dp"
-            android:paddingRight="0dp"
-            android:text="@string/btn_add_video"
-            android:textSize="12sp"
-            tools:ignore="TouchTargetSizeCheck" />
-
-        <Button
-            android:id="@+id/btn_pick_image"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10sp"
-            android:background="#DFF1F1F1"
-            android:maxWidth="64sp"
-            android:minWidth="56sp"
-            android:onClick="onClick"
-            android:paddingLeft="0dp"
-            android:paddingRight="0dp"
-            android:text="@string/btn_add_img"
-            android:textSize="12sp"
-            tools:ignore="TouchTargetSizeCheck" />
-
-    </LinearLayout>
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        app:layout_constraintGuide_begin="20dp" />
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
