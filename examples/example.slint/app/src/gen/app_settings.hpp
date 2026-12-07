@@ -9,8 +9,72 @@
 #include <io/odysz/module/rs.h>
 
 #include <io/odysz/gen/anclient_settings.hpp>
+#include <gen/doc_profile.hpp>
+
 
 namespace anson {
+
+class DomainSettings : public anson::Anson {
+public:
+    inline static const std::string _type_ = "io.oz.anclient.app.DomainSettings";
+    string uid;
+    string synode;
+    map<string, string> jservs;
+    DocProfile profile;
+    string local;
+
+    DomainSettings() : Anson() {
+        Type(_type_);
+    }
+};
+
+inline static void register_domainsettingsAst(JsonOpt* ctx) {
+
+    AnsonAst * ast = createAST <DomainSettings, AnsonAst> (
+        *ctx->asts, Anson::_type_, map <string, AnsonField> {
+        {"uid", {.dataAnclass="string"} },
+        {"synode", {.dataAnclass="string"} },
+        {"jservs", {.dataAnclass="map<string, string"} },
+        {"profile", {.dataAnclass="io.odysz.semantic.tier.docs.DocProfile"} },
+        {"local", {.dataAnclass="string"} },
+       });
+
+    entt::meta_factory <anson::DomainSettings> ()
+        .type(ast->enttypeid)
+        .base<Anson>()
+
+        .data<&anson::DomainSettings::uid>("uid")
+        .data<&anson::DomainSettings::synode>("synode")
+        .data<&anson::DomainSettings::jservs>("jservs")
+        .data<&anson::DomainSettings::profile>("profile")
+        .data<&anson::DomainSettings::local>("local")
+        ;
+
+        //
+        ast->get_field_instance = [ast, ctx](const IJsonable& ans, const string& fieldname) -> meta_any {
+            if (ast->fields.contains(fieldname)) {
+                auto& concrete = static_cast<const DomainSettings&>(ans);
+                if ("uid" == fieldname)
+                    return entt::forward_as_meta(concrete.uid);
+                if ("synode" == fieldname)
+                    return entt::forward_as_meta(concrete.synode);
+                if ("jservs" == fieldname)
+                    return entt::forward_as_meta(concrete.jservs);
+                if ("profile" == fieldname)
+                    return entt::forward_as_meta(concrete.profile);
+                if ("local" == fieldname)
+                    return entt::forward_as_meta(concrete.local);
+            }
+
+            if (ctx->has_ast(ast->baseAnclass)) {
+                AnsonAst *bast = ctx->ast<AnsonAst>(ast->baseAnclass);
+                return bast->get_field_instance(ans, fieldname);
+            }
+
+            anerror("get_field_instance<DomainSettings>(): Failed to get entt instance (meta_any)");
+            return { };
+        };
+}
 
 class DesktopSettings : public anson::AnclientSettings {
 public:
@@ -26,6 +90,8 @@ public:
     string wshost;
     int wsport{};
     int wstimeout{};
+    string devname;
+    map<string, DomainSettings> domains;
 
     DesktopSettings() : AnclientSettings() {
         Type(_type_);
@@ -47,6 +113,8 @@ inline static void register_desktopsettingsAst(JsonOpt* ctx) {
         {"wshost", {.dataAnclass="string"} },
         {"wsport", {.dataAnclass="int"} },
         {"wstimeout", {.dataAnclass="int"} },
+        {"devname", {.dataAnclass="string"} },
+        {"domains", {.dataAnclass="map<string, DomainSettings"} },
        });
 
     entt::meta_factory <anson::DesktopSettings> ()
@@ -64,6 +132,8 @@ inline static void register_desktopsettingsAst(JsonOpt* ctx) {
         .data<&anson::DesktopSettings::wshost>("wshost")
         .data<&anson::DesktopSettings::wsport>("wsport")
         .data<&anson::DesktopSettings::wstimeout>("wstimeout")
+        .data<&anson::DesktopSettings::devname>("devname")
+        .data<&anson::DesktopSettings::domains>("domains")
         ;
 
         //
@@ -92,6 +162,10 @@ inline static void register_desktopsettingsAst(JsonOpt* ctx) {
                     return entt::forward_as_meta(concrete.wsport);
                 if ("wstimeout" == fieldname)
                     return entt::forward_as_meta(concrete.wstimeout);
+                if ("devname" == fieldname)
+                    return entt::forward_as_meta(concrete.devname);
+                if ("domains" == fieldname)
+                    return entt::forward_as_meta(concrete.domains);
             }
 
             if (ctx->has_ast(ast->baseAnclass)) {
@@ -183,6 +257,7 @@ inline static void register_desknownpathsAst(JsonOpt* ctx) {
 
 inline static void register_qmltest(JsonOpt* ctx, const string &ast_folder) {
     filesystem::path folder_path{ast_folder};
+    register_domainsettingsAst(ctx);
     register_desktopsettingsAst(ctx);
     register_desknownpathsAst(ctx);
 }
