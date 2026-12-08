@@ -285,7 +285,8 @@ public abstract class PickAdaptor<T extends AndroidFile, VH extends ViewHolder4G
         try {
             mContext.onStartingJserv(0, 1);
             if (singleton.needLogin())
-                singleton.login((c) -> startSynchQuery(synchPage), singleton.errCtx);
+                singleton.login((c) -> startSynchQuery(synchPage),
+                        (c, x) -> singleton.errCtx.err(c, x.getMessage()));
             else
                 startSynchQuery(synchPage);
         } catch (GeneralSecurityException e) {

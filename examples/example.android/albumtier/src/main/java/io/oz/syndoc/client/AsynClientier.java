@@ -59,7 +59,7 @@ public class AsynClientier extends Doclientier {
 
 	/**
 	 * Login a client device with {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin},
-	 * see {@link Clients#asyRegistLogin(String, String, String, String, String, OnLogin, OnError)}.
+	 * see {@link Clients#asyRegistLogin(String, String, String, String, String, OnLogin, Clients.OnErrx)}.
 	 *
 	 * @param uid
 	 * @param pswd
@@ -71,7 +71,7 @@ public class AsynClientier extends Doclientier {
 	 * @since 0.7.6
 	 */
 	public AsynClientier asyRegistLogin(String uid, String pswd, String deviceId, String devname,
-			OnLogin ok, OnError err) {
+			OnLogin ok, Clients.OnErrx err) {
 		Clients.asyRegistLogin(this.uri, uid, pswd, deviceId, devname, (client) -> {
 			this.client = client;
 			onLogin(client);
@@ -128,8 +128,8 @@ public class AsynClientier extends Doclientier {
 			else onErr[0].err(MsgCode.exIo, "%s\n%s", e.getClass().getName(), e.getMessage());
 		} catch (DocsException e) {
 			if (isNull(onErr))
-				errCtx.err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
-			else onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
+				errCtx.err(MsgCode.ext, String.join(", ", e.reasons()));
+			else onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()));
 		} catch (AnsonException | TransException e) {
 			if (isNull(onErr))
 				errCtx.err(MsgCode.exGeneral, "%s\n%s", e.getClass().getName(), e.getMessage());
@@ -251,7 +251,7 @@ public class AsynClientier extends Doclientier {
 				startPushs(template, doctbl, (List<IFileDescriptor>) videos, proc, docsOk, onErr);
 			} catch (DocsException e) {
 				if (!isNull(onErr))
-					onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
+					onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()));
 			} catch (TransException e) {
 				e.printStackTrace();
 				if (!isNull(onErr))

@@ -33,6 +33,7 @@ import java.sql.SQLException;
 import java.util.Objects;
 
 import io.odysz.common.LangExt;
+import io.odysz.jclient.Clients;
 import io.odysz.semantic.jprotocol.JProtocol;
 import io.odysz.semantics.x.SemanticException;
 import io.oz.AlbumApp;
@@ -176,14 +177,14 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
     }
 
     /**
-     * Login errors: coded rejections (since 0.7.6), see {@link AlbumApp#loginRejection(MsgCode, String...)},
+     * Login errors: coded rejections (since 0.7.6), see {@link AlbumApp#loginRejection(SemanticException)},
      * tell the user what to do; others are shown by {@link #showErrConfirm}.
      */
-    JProtocol.OnError loginErr = (c, t, args) -> {
-        int rejected = AlbumApp.loginRejection(c, args);
+    Clients.OnErrx loginErr = (c, x) -> {
+        int rejected = AlbumApp.loginRejection(x);
         if (rejected != 0)
-            errorDlg(getString(rejected, AlbumApp.rejectionReasons(args)), 0);
-        else this.showErrConfirm.err(c, t, args);
+            errorDlg(getString(rejected, AlbumApp.rejectionReasons(x)), 0);
+        else this.showErrConfirm.err(c, x.getMessage());
     };
 
     /**

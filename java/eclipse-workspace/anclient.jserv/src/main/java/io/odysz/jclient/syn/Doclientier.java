@@ -419,7 +419,7 @@ public class Doclientier extends Semantier {
 				else if (ex instanceof DocsException) {
 					// since 0.5.27, rebuilt by HttpServClient.post(), e.g. DocsException.Duplicate
 					DocsException dx = (DocsException) ex;
-					errHandler.err(MsgCode.ext, String.join(", ", dx.reasons()), Clients.extArgs(dx));
+					errHandler.err(MsgCode.ext, String.join(", ", dx.reasons()));
 				}
 				else
 					errHandler.err(MsgCode.exGeneral, ex.getMessage(),

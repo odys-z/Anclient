@@ -126,9 +126,9 @@ class E2EPushTest {
 		CountDownLatch done = new CountDownLatch(1);
 		Clients.asyRegistLogin(AlbumContext.sysuri, uid, pswd, "unknown-" + nonce, null,
 			(client) -> done.countDown(),
-			(code, msg, args) -> {
+			(code, x) -> {
 				rejcode[0]  = code;
-				rejected[0] = args == null || args.length == 0 ? null : args[0];
+				rejected[0] = String.valueOf(x.excode());
 				done.countDown();
 			});
 		assertTrue(done.await(30, TimeUnit.SECONDS), "regist_login timeout: " + jserv);
@@ -193,8 +193,8 @@ class E2EPushTest {
 
 		CountDownLatch logged = new CountDownLatch(1);
 		ctx.login((client) -> logged.countDown(),
-				  (code, msg, args) -> {
-					  err[0] = String.format("login %s: %s", code, msg);
+				  (code, x) -> {
+					  err[0] = String.format("login %s: %s", code, x.getMessage());
 					  logged.countDown();
 				  });
 		assertTrue(logged.await(30, TimeUnit.SECONDS), "Login timeout: " + jserv);

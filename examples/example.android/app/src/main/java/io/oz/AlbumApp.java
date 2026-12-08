@@ -14,7 +14,6 @@ import java.security.GeneralSecurityException;
 import io.odysz.anson.Anson;
 import io.odysz.common.Utils;
 import io.odysz.jclient.Clients;
-import io.odysz.semantic.jprotocol.JProtocol;
 import io.odysz.semantic.jprotocol.AnsonMsg.MsgCode;
 import io.odysz.semantic.tier.docs.DocProfile;
 import io.odysz.semantic.tier.docs.DocsException;
@@ -50,7 +49,7 @@ public class AlbumApp extends Application {
      * with the device id and the album web root, saved here into the preferences.
      * Before, the profile was loaded with a second request, r/prefs.</p>
      */
-    public static void login(String pswd, Clients.OnLogin onOk, JProtocol.OnError onErr)
+    public static void login(String pswd, Clients.OnLogin onOk, Clients.OnErrx onErr)
             throws GeneralSecurityException, IOException, SemanticException {
         AlbumContext clientext = AlbumContext.initWithErrorCtx(null);
         clientext
@@ -66,7 +65,7 @@ public class AlbumApp extends Application {
                 } catch (Exception e) { e.printStackTrace(); }
 
                 if (prf == null || isblank(prf.webroot)) {
-                    onErr.err(MsgCode.exGeneral, context.getString(R.string.log_prof_err));
+                    onErr.err(MsgCode.exGeneral, new SemanticException("%s", context.getString(R.string.log_prof_err)));
                     return;
                 }
 
@@ -88,21 +87,13 @@ public class AlbumApp extends Application {
     /**
      * The message of a coded login rejection, replied by synodes (since 0.8.4) with MsgCode.ext,
      * see DocsException.UpgradeClient, DeviceNotSynced, DeviceUnknown and DevnameUsed.
-     * The error callback's args are [code, reason-0, reason-1, ...], see
-     * Clients.asyRegistLogin(), and the reasons are the message's format arguments.
      *
-     * @param c error code
-     * @param args error callback's args
+     * @param x the exception of the login's error callback, see Clients.OnErrx
      * @return the message's string id, or 0 if not a coded rejection
      * @since 0.7.6
      */
-    public static int loginRejection(MsgCode c, String... args) {
-        if (c != MsgCode.ext || args == null || args.length == 0)
-            return 0;
-        int code;
-        try { code = (int) Double.parseDouble(args[0]); }
-        catch (Exception e) { return 0; }
-
+    public static int loginRejection(SemanticException x) {
+        int code = x == null ? 0 : x.excode();
         return code == DocsException.UpgradeClient   ? R.string.msg_upgrade_client
              : code == DocsException.DeviceNotSynced ? R.string.msg_dev_not_synced
              : code == DocsException.DeviceUnknown   ? R.string.msg_dev_unknown
@@ -111,11 +102,10 @@ public class AlbumApp extends Application {
     }
 
     /**
-     * @param args error callback's args, [code, reason-0, reason-1, ...]
-     * @return the reasons, as format arguments of {@link #loginRejection(MsgCode, String...)}'s message
+     * @param x the exception of the login's error callback
+     * @return the reasons, as format arguments of {@link #loginRejection(SemanticException)}'s message
      */
-    public static Object[] rejectionReasons(String... args) {
-        return args == null || args.length <= 1 ? new Object[0]
-             : java.util.Arrays.copyOfRange((Object[]) args, 1, args.length);
+    public static Object[] rejectionReasons(SemanticException x) {
+        return x instanceof DocsException ? ((DocsException) x).reasons() : new Object[0];
     }
 }

@@ -154,20 +154,11 @@ public class AlbumContext {
         return this;
     }
 
-    /**
-     * Set the device name for registering the device, see {@link #login(Clients.OnLogin, OnError)}.
-     * @param name
-     * @return this
-     * @since 0.7.6
-    public AlbumContext devname(String name) {
-        device.devname = name;
-        return this;
-    }
-     */
+
 
     /**
      * Log in with {@link io.odysz.semantic.jsession.AnSessionReq.A#registLogin}, by calling
-     * {@link AsynClientier#asyRegistLogin(String, String, String, String, Clients.OnLogin, OnError)}.
+     * {@link AsynClientier#asyRegistLogin(String, String, String, String, Clients.OnLogin, Clients.OnErrx)}.
      *
      * <p>The synode finds, restores or registers the device, and replies its id and the
      * {@link #docProfile}. On success, the device id is updated in {@link #userInf} and the
@@ -177,7 +168,7 @@ public class AlbumContext {
      * For Android client, don't call this directly. Call App's login instead.</p>
      * @return this
      */
-	AlbumContext login(String uid, String pswd, Clients.OnLogin onOk, OnError onErr)
+	AlbumContext login(String uid, String pswd, Clients.OnLogin onOk, Clients.OnErrx onErr)
             throws AnsonException {
 
         Clients.init(jserv, verbose);
@@ -199,14 +190,14 @@ public class AlbumContext {
 				    client.openLink(sysuri, onHeartbeat, onLinkBroken, 19900); // 4 times failed in 3 min
 				    onOk.ok(client);
                 },
-                (c, r, args) -> {
+                (c, x) -> {
                     state = ConnState.LoginFailed;
-                    onErr.err(c, r, args);
+                    onErr.err(c, x);
                 } );
         return this;
     }
 
-    public void login(Clients.OnLogin onOk, OnError onErr)
+    public void login(Clients.OnLogin onOk, Clients.OnErrx onErr)
             throws GeneralSecurityException, SemanticException, AnsonException, IOException {
         login(userInf.uid(), pswd, onOk, onErr);
     }

@@ -56,9 +56,9 @@ class AlbumContextTest {
 					}
 				}
 			},
-			(MsgCode c, String msg, String... args) -> {
+			(MsgCode c, SemanticException x) -> {
 				warn("This test can be safely inored now (jserv=http://localhost:8081)?");
-				warn(msg);
+				warn(x.getMessage());
 				code[0] = 1;
 			});
 

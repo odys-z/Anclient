@@ -22,7 +22,6 @@ import io.odysz.semantic.jserv.echo.EchoReq.A;
 import io.odysz.semantic.jserv.x.SsException;
 import io.odysz.semantic.jsession.AnSessionReq;
 import io.odysz.semantic.jsession.AnSessionResp;
-import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantic.tier.docs.DocsReq;
 import io.odysz.semantics.x.SemanticException;
 
@@ -36,6 +35,15 @@ import io.odysz.semantics.x.SemanticException;
 public class Clients {
 	@FunctionalInterface
 	public interface OnLogin { void ok(SessionClient client); }
+
+	/**
+	 * Error callback with the exception, e.g. a DocsException replied by the server
+	 * with MsgCode.ext and rebuilt by HttpServClient#post(), for the business tier to
+	 * handle with its excode.
+	 * @since 0.5.27
+	 */
+	@FunctionalInterface
+	public interface OnErrx { void err(MsgCode code, SemanticException x); }
 
 	/**
 	 * @since 0.4.31 default verbose is false.
@@ -116,13 +124,13 @@ public class Clients {
 	 * @param deviceId can be null, for a device not registered yet in this domain
 	 * @param devname can be null
 	 * @param onOk
-	 * @param onErr on failure. For a coded rejection, see DocsException.DeviceNotSynced etc.,
-	 * err(MsgCode.ext, reasons, code, reason-0, reason-1, ...); otherwise the server's code,
-	 * e.g. MsgCode.exSession, and message.
+	 * @param onErr on failure, with the exception. For a coded rejection, e.g.
+	 * DocsException.DeviceNotSynced, err(MsgCode.ext, the rebuilt exception);
+	 * otherwise the server's code, e.g. MsgCode.exSession, or MsgCode.exIo.
 	 * @since 0.5.27
 	 */
 	public static void asyRegistLogin(String byuri, String uid, String pswdPlain,
-			String deviceId, String devname, OnLogin onOk, OnError onErr) {
+			String deviceId, String devname, OnLogin onOk, OnErrx onErr) {
 		new Thread(new Runnable() {
 	        public void run() {
 	        	try {
@@ -130,49 +138,17 @@ public class Clients {
 							AnSessionReq.A.registLogin, uid, pswdPlain, deviceId, devname);
 					onOk.ok(c);
 				} catch (SemanticException e) {
-					onRejected(e, onErr);
+					Object code = e.ex().get(HttpServClient.EXCODE_KEY);
+					onErr.err(e.excode() != 0 ? MsgCode.ext
+							: code instanceof MsgCode ? (MsgCode) code : MsgCode.exSemantic, e);
 				} catch (SsException e) {
-					onErr.err(MsgCode.exSession, e.getMessage());
+					onErr.err(MsgCode.exSession, new SemanticException("%s", e.getMessage()));
 				} catch (AnsonException | IOException e) {
-					onErr.err(MsgCode.exIo, "Netwrok or server failed\nerror: %s %s",
-							e.getClass().getName(), e.getMessage());
+					onErr.err(MsgCode.exIo, new SemanticException("Netwrok or server failed\nerror: %s %s",
+							e.getClass().getName(), e.getMessage()));
 					e.printStackTrace();
 				}
 	        }}, f("asyRegistLogin(%s)", uid)).start();
-	}
-
-	/**
-	 * Pass a login rejected by the server to onErr, see HttpServClient#post().
-	 * A coded rejection, a DocsException replied with MsgCode.ext and rebuilt by post(),
-	 * is passed as err(MsgCode.ext, reasons, code, reason-0, reason-1, ...), see {@link #extArgs(DocsException)}.
-	 * @since 0.5.27
-	 */
-	static void onRejected(SemanticException e, OnError onErr) {
-		if (e instanceof DocsException) {
-			DocsException dx = (DocsException) e;
-			onErr.err(MsgCode.ext, String.join(", ", dx.reasons()), extArgs(dx));
-			return;
-		}
-
-		Object code = e.ex().get(HttpServClient.EXCODE_KEY);
-		if (code instanceof MsgCode)
-			onErr.err((MsgCode) code, (String) e.ex().get(HttpServClient.EXMSG_KEY));
-		else
-			onErr.err(MsgCode.exSemantic, e.getMessage());
-	}
-
-	/**
-	 * The args of OnError.err() for a coded exception: [code, reason-0, reason-1, ...].
-	 * @param e
-	 * @return args
-	 * @since 0.5.27
-	 */
-	public static String[] extArgs(DocsException e) {
-		String[] reasons = e.reasons();
-		String[] args = new String[reasons.length + 1];
-		args[0] = String.valueOf(e.code());
-		System.arraycopy(reasons, 0, args, 1, reasons.length);
-		return args;
 	}
 
 	/** Login asynchronously.
