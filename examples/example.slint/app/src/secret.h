@@ -25,6 +25,8 @@
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 
+#include <io/odysz/common.h>
+
 namespace anson {
 
 using std::string;
@@ -89,56 +91,36 @@ public:
         if (!ok) return std::nullopt;
 
         cipher_tag.resize(len + fin + taglen);
-        return b64(iv) + ":" + b64(cipher_tag);
+        return AESHelper2::encode64(iv) + ":" + AESHelper2::encode64(cipher_tag);
     }
 
     optional<string> open(const string& sealed) override {
         auto i = sealed.find(':');
         if (i == string::npos || i == 0) return std::nullopt;
 
-        auto iv = unb64(sealed.substr(0, i));
-        auto ct = unb64(sealed.substr(i + 1));
-        if (!iv || iv->size() != ivlen || !ct || ct->size() < taglen) return std::nullopt;
+        // decode64() gives no bytes for invalid base64; tampered bytes fail the tag check below
+        vector<unsigned char> iv = AESHelper2::decode64(sealed.substr(0, i));
+        vector<unsigned char> cipher_tag = AESHelper2::decode64(sealed.substr(i + 1));
+        if (iv.size() != ivlen || cipher_tag.size() < taglen) return std::nullopt;
 
         auto key = key_ ? key_() : std::nullopt;
         if (!key || key->size() != keylen) return std::nullopt;
 
-        int n = (int)ct->size() - taglen;
+        int n = (int)cipher_tag.size() - taglen;
         vector<unsigned char> plain(n + 1); // +1: not empty for data()
         int len = 0, fin = 0;
         EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
         bool ok = ctx
             && EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) == 1
             && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, ivlen, nullptr) == 1
-            && EVP_DecryptInit_ex(ctx, nullptr, nullptr, key->data(), iv->data()) == 1
-            && EVP_DecryptUpdate(ctx, plain.data(), &len, ct->data(), n) == 1
-            && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, taglen, ct->data() + n) == 1
+            && EVP_DecryptInit_ex(ctx, nullptr, nullptr, key->data(), iv.data()) == 1
+            && EVP_DecryptUpdate(ctx, plain.data(), &len, cipher_tag.data(), n) == 1
+            && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, taglen, cipher_tag.data() + n) == 1
             && EVP_DecryptFinal_ex(ctx, plain.data() + len, &fin) == 1; // fails if the tag mismatches
         EVP_CIPHER_CTX_free(ctx);
         if (!ok) return std::nullopt;
 
         return string(reinterpret_cast<const char*>(plain.data()), len + fin);
-    }
-
-    /** Base64, standard alphabet with padding, no new lines (Android's Base64.NO_WRAP). */
-    static string b64(const vector<unsigned char>& bytes) {
-        string s(4 * ((bytes.size() + 2) / 3), '\0');
-        int n = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(s.data()), bytes.data(), (int)bytes.size());
-        s.resize(n);
-        return s;
-    }
-
-    /** @return nullopt if not valid base64. */
-    static optional<vector<unsigned char>> unb64(const string& s) {
-        if (s.empty() || s.size() % 4 != 0) return std::nullopt;
-        vector<unsigned char> bytes(s.size() / 4 * 3);
-        int n = EVP_DecodeBlock(bytes.data(), reinterpret_cast<const unsigned char*>(s.data()), (int)s.size());
-        if (n < 0) return std::nullopt;
-        // EVP_DecodeBlock keeps the padding bytes
-        if (s[s.size() - 1] == '=') n--;
-        if (s[s.size() - 2] == '=') n--;
-        bytes.resize(n);
-        return bytes;
     }
 
 private:

@@ -95,6 +95,7 @@ TEST(T04_Synodomains, GcmSecret) {
     ASSERT_FALSE(secret.open("not sealed"));
     ASSERT_FALSE(secret.open(":"));
     ASSERT_FALSE(secret.open("AAAA:AAAA"));
+    ASSERT_FALSE(secret.open("!!!!:****"));
 
     // no key store: nothing sealed, nothing opened
     GcmSecret nokey([]() { return optional<vector<unsigned char>>(); });
