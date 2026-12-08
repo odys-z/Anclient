@@ -40,6 +40,9 @@ target_link_libraries(album_tests PRIVATE
     gtest_main
 )
 
+# test_04: keystore.h, the OS key store
+target_link_libraries(album_tests PRIVATE album_keystore)
+
 # test_02 reads app/settings/app-settings-reddish.json (gitignored) from the source tree,
 # whatever the working directory is
 target_compile_definitions(album_tests PRIVATE

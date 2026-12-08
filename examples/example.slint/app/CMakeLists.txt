@@ -35,6 +35,7 @@ add_executable(${PROJECT_NAME}
     src/window_fit.cpp
     src/secret.h
     src/synodomains.h
+    src/keystore.h
 )
 
 # The exe icon (Explorer, the Start Menu shortcuts, the taskbar), from the Portfolio album icon.
@@ -101,6 +102,20 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 )
 
 add_compile_definitions(ANSON_VERBOSE=4)
+
+# keystore.h: the key sealing passwords, kept by the OS key store.
+# Linux: sudo apt install libsecret-1-dev (Secret Service, GNOME Keyring / KWallet)
+add_library(album_keystore INTERFACE)
+if (WIN32)
+    target_link_libraries(album_keystore INTERFACE advapi32)
+elseif (APPLE)
+    target_link_libraries(album_keystore INTERFACE "-framework Security" "-framework CoreFoundation")
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+    target_link_libraries(album_keystore INTERFACE PkgConfig::LIBSECRET)
+endif()
+target_link_libraries(${PROJECT_NAME} PUBLIC album_keystore)
 
 # ---------------------------------------------------------------------------
 # Copy every DLL CMake can trace (vcpkg dynamic deps, Slint, etc.)

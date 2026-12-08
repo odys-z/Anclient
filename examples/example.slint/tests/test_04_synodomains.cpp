@@ -6,6 +6,7 @@
 
 #include "../app/src/secret.h"
 #include "../app/src/synodomains.h"
+#include "../app/src/keystore.h"
 
 namespace anson {
 
@@ -123,6 +124,34 @@ TEST(T04_Synodomains, DomainsGcm) {
     Synodomains::save(domains, profile("ura", "Y", "Y0002"), "syrskyi", "slava", "http://y", nokey);
     ASSERT_EQ("", domains["ura"].pswd);
     ASSERT_FALSE(Synodomains::credentials(domains, "ura", secret)->pswd);
+}
+
+/**
+ * The OS key store, with a test key name, removed afterwards (never the app's key).
+ * Skipped on Linux without a Secret Service, e.g. a headless CI.
+ */
+TEST(T04_Synodomains, OsKeystore) {
+    const string name = "io.oz.album/pswd-key-test";
+    bool removed = keystore::remove(name);
+#if !defined(_WIN32) && !defined(__APPLE__)
+    if (!removed) GTEST_SKIP() << "No Secret Service (GNOME Keyring, KWallet) running.";
+#endif
+    ASSERT_TRUE(removed);
+
+    auto k1 = keystore::key(name);   // created
+    ASSERT_TRUE(k1);
+    ASSERT_EQ(keystore::keylen, k1->size());
+    ASSERT_EQ(*k1, *keystore::key(name)); // found, the same
+
+    GcmSecret secret([&name]() { return keystore::key(name); });
+    auto sealed = secret.seal("8964");
+    ASSERT_TRUE(sealed);
+    ASSERT_EQ("8964", secret.open(*sealed).value_or(""));
+
+    // the key removed, e.g. the user cleared the Credential Manager: a new key, can't open
+    ASSERT_TRUE(keystore::remove(name));
+    ASSERT_FALSE(secret.open(*sealed));
+    ASSERT_TRUE(keystore::remove(name));
 }
 
 } // namespace anson
