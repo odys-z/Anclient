@@ -86,7 +86,8 @@ namespace anson {
         register_semantier(&opts, "ast");
         register_doctier(&opts, "ast");
         register_anclient_cmake(&opts, "ast");
-        register_desktopsettingsAst(&opts);
+        register_docprofileAst(&opts);
+        register_qmltest(&opts, "ast");
         register_langstringAst(&opts);
 
         // settings, and validate as some fields is enforced for going on
