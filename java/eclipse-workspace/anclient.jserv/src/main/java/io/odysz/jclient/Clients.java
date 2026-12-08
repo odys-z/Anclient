@@ -6,9 +6,7 @@ import static io.odysz.common.LangExt.f;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
-import java.util.List;
 
-import io.odysz.anson.Anson;
 import io.odysz.anson.AnsonException;
 import io.odysz.common.AESHelper2;
 import io.odysz.common.Utils;
@@ -24,8 +22,8 @@ import io.odysz.semantic.jserv.echo.EchoReq.A;
 import io.odysz.semantic.jserv.x.SsException;
 import io.odysz.semantic.jsession.AnSessionReq;
 import io.odysz.semantic.jsession.AnSessionResp;
+import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantic.tier.docs.DocsReq;
-import io.odysz.semantics.SemanticObject;
 import io.odysz.semantics.x.SemanticException;
 
 /**
@@ -145,37 +143,36 @@ public class Clients {
 
 	/**
 	 * Pass a login rejected by the server to onErr, see HttpServClient#post().
-	 * A coded rejection, MsgCode.ext with a DocsException's ex block, is passed as
-	 * err(MsgCode.ext, reasons, code, reason-0, reason-1, ...), as Doclientier does for docs.
+	 * A coded rejection, a DocsException replied with MsgCode.ext and rebuilt by post(),
+	 * is passed as err(MsgCode.ext, reasons, code, reason-0, reason-1, ...), see {@link #extArgs(DocsException)}.
 	 * @since 0.5.27
 	 */
 	static void onRejected(SemanticException e, OnError onErr) {
-		Object code = e.ex() == null ? null : e.ex().get(HttpServClient.EXCODE_KEY);
-		String msg  = e.ex() == null ? null : (String) e.ex().get(HttpServClient.EXMSG_KEY);
-		if (!(code instanceof MsgCode)) {
+		if (e instanceof DocsException) {
+			DocsException dx = (DocsException) e;
+			onErr.err(MsgCode.ext, String.join(", ", dx.reasons()), extArgs(dx));
+			return;
+		}
+
+		Object code = e.ex().get(HttpServClient.EXCODE_KEY);
+		if (code instanceof MsgCode)
+			onErr.err((MsgCode) code, (String) e.ex().get(HttpServClient.EXMSG_KEY));
+		else
 			onErr.err(MsgCode.exSemantic, e.getMessage());
-			return;
-		}
-		if (code != MsgCode.ext) {
-			onErr.err((MsgCode) code, msg);
-			return;
-		}
+	}
 
-		try {
-			SemanticObject ex = (SemanticObject) Anson.fromJson(Anson.unescape(msg));
-			Object ress = ex.get("reasons");
-			String[] reasons = ress == null ? new String[0]
-					: ress instanceof String[] ? (String[]) ress
-					: ress instanceof List<?> ? ((List<?>) ress).stream().map(String::valueOf).toArray(String[]::new)
-					: new String[] {ress.toString()};
-
-			String[] args = new String[reasons.length + 1];
-			args[0] = String.valueOf(ex.get("code"));
-			System.arraycopy(reasons, 0, args, 1, reasons.length);
-			onErr.err(MsgCode.ext, String.join(", ", reasons), args);
-		} catch (Exception x) {
-			onErr.err(MsgCode.ext, msg);
-		}
+	/**
+	 * The args of OnError.err() for a coded exception: [code, reason-0, reason-1, ...].
+	 * @param e
+	 * @return args
+	 * @since 0.5.27
+	 */
+	public static String[] extArgs(DocsException e) {
+		String[] reasons = e.reasons();
+		String[] args = new String[reasons.length + 1];
+		args[0] = String.valueOf(e.code());
+		System.arraycopy(reasons, 0, args, 1, reasons.length);
+		return args;
 	}
 
 	/** Login asynchronously.

@@ -5,7 +5,6 @@ import static io.odysz.common.LangExt.f;
 import static io.odysz.common.LangExt.isNull;
 import static io.odysz.common.LangExt.isblank;
 import static io.odysz.common.LangExt.mustnonull;
-import static io.odysz.common.LangExt.str;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -17,7 +16,6 @@ import java.util.List;
 
 import org.xml.sax.SAXException;
 
-import io.odysz.anson.Anson;
 import io.odysz.anson.AnsonException;
 import io.odysz.common.AESHelper2;
 import io.odysz.common.FilenameUtils;
@@ -49,7 +47,7 @@ import io.odysz.semantic.tier.docs.ExpSyncDoc;
 import io.odysz.semantic.tier.docs.IFileDescriptor;
 import io.odysz.semantic.tier.docs.PathsPage;
 import io.odysz.semantic.tier.docs.ShareFlag;
-import io.odysz.semantics.SemanticObject;
+import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantics.SessionInf;
 import io.odysz.semantics.x.SemanticException;
 import io.odysz.transact.x.TransException;
@@ -418,39 +416,14 @@ public class Doclientier extends Semantier {
 
 				if (ex instanceof IOException)
 					continue;
-				else {
-					// Tag: MVP - This is not correct way of deserialize exception at client side
-					if (!isblank(exmsg)) {
-						try {
-							String reasons = exmsg;
-							SemanticObject exp = null; 
-							try {
-								exmsg = exmsg.replaceAll("^Code: .*, mess?age:\\s*", "").trim();
-								exp = (SemanticObject) Anson.fromJson(Anson.unescape(exmsg));
-								Object ress = exp.get("reasons");
-								reasons = ress == null ? null
-										: ress instanceof ArrayList<?> ? str((ArrayList<?>)ress)
-										: ress instanceof String[] ? str((String[])ress)
-										: ress.toString();
-							}
-							catch (Exception e) {
-								try {
-									Utils.warnT(new Object(){}, "\n[ERROR] Parsing exception message failed.\n%s\n%s",
-											e.getClass().getName(), e.getMessage());
-									Utils.warn("Message:\n%s", exmsg);
-								} catch (Exception x) {}
-							}
-							errHandler.err(MsgCode.ext, reasons, String.valueOf(exp == null ? MsgCode.exGeneral : exp.get("code")));
-						}
-						catch (Exception exx) {
-							errHandler.err(MsgCode.exGeneral, ex.getMessage(),
-								ex.getClass().getName(), isblank(ex.getCause()) ? null : ex.getCause().getMessage());
-						}
-					}
-					else
-						errHandler.err(MsgCode.exGeneral, ex.getMessage(),
-							ex.getClass().getName(), isblank(ex.getCause()) ? null : ex.getCause().getMessage());
+				else if (ex instanceof DocsException) {
+					// since 0.5.27, rebuilt by HttpServClient.post(), e.g. DocsException.Duplicate
+					DocsException dx = (DocsException) ex;
+					errHandler.err(MsgCode.ext, String.join(", ", dx.reasons()), Clients.extArgs(dx));
 				}
+				else
+					errHandler.err(MsgCode.exGeneral, ex.getMessage(),
+						ex.getClass().getName(), isblank(ex.getCause()) ? null : ex.getCause().getMessage());
 			}
 		}
 		if (docsOk != null) docsOk.ok(reslts);

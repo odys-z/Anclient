@@ -128,9 +128,8 @@ public class AsynClientier extends Doclientier {
 			else onErr[0].err(MsgCode.exIo, "%s\n%s", e.getClass().getName(), e.getMessage());
 		} catch (DocsException e) {
 			if (isNull(onErr))
-				errCtx.err(MsgCode.exGeneral, "%s\n%s", e.getClass().getName(), e.reason(0));
-			else onErr[0].err(MsgCode.exGeneral, "%s\n%s",
-					e.getClass().getName(), e.reason(0));
+				errCtx.err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
+			else onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
 		} catch (AnsonException | TransException e) {
 			if (isNull(onErr))
 				errCtx.err(MsgCode.exGeneral, "%s\n%s", e.getClass().getName(), e.getMessage());
@@ -251,7 +250,8 @@ public class AsynClientier extends Doclientier {
 			try {
 				startPushs(template, doctbl, (List<IFileDescriptor>) videos, proc, docsOk, onErr);
 			} catch (DocsException e) {
-				onErr[0].err(MsgCode.ext, e.getMessage(), e.getClass().getName());
+				if (!isNull(onErr))
+					onErr[0].err(MsgCode.ext, String.join(", ", e.reasons()), Clients.extArgs(e));
 			} catch (TransException e) {
 				e.printStackTrace();
 				if (!isNull(onErr))
