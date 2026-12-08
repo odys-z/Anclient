@@ -119,7 +119,7 @@ inline static void register_desktopsettingsAst(JsonOpt* ctx) {
         {"wsport", {.dataAnclass="int"} },
         {"wstimeout", {.dataAnclass="int"} },
         {"devname", {.dataAnclass="string"} },
-        {"domains", {.dataAnclass="map<string, DomainSettings"} },
+        {"domains", {.dataAnclass="map<string, io.oz.anclient.app.DomainSettings"} },
        });
 
     entt::meta_factory <anson::DesktopSettings> ()

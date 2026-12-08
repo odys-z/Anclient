@@ -14,7 +14,7 @@
     "wsport"        : {"dataAnclass": "int"},
     "wstimeout"     : {"dataAnclass": "int"},
     "devname"       : {"dataAnclass": "string"},
-    "domains"       : {"dataAnclass": "map<string, DomainSettings"}
+    "domains"       : {"dataAnclass": "map<string, io.oz.anclient.app.DomainSettings"}
   },
   "ctorsemantics": [ ]
 }
