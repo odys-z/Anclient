@@ -132,37 +132,18 @@ public class HttpServClient {
 	}
 
 	/**
-	 * Rebuild the exception replied by the server with MsgCode.ext, e.g. AnSession's
-	 * <pre>err(MsgCode.ext, e.toBlock())</pre>
-	 *
-	 * @param m the response's message, escaped
-	 * @return the exception, e.g. a DocsException with excode and reasons,
-	 * or null if m is not a serialized SemanticException
-	 * @since 0.5.27
-	 */
-	static SemanticException rebuildExt(String m) {
-		if (isblank(m)) return null;
-		try {
-			Object ex = Anson.fromJson(Anson.unescape(m));
-			return ex instanceof SemanticException ? (SemanticException) ex : null;
-		} catch (Exception e) {
-			if (Clients.verbose)
-				Utils.warn("[HttpServClient] Not a semantic exception:\n%s", m);
-			return null;
-		}
-	}
-
-	/**
 	 * Post in synchronized style. Call this within a worker thread.<br>
 	 * See {@link AnsonClientTest} for a query example.<br>
 	 * @param url serv-root/port-pattern
 	 * @param jreq
 	 * @return response if succeed
 	 * @throws IOException connection error
-	 * @throws SemanticException jserv replied with error message
-	 * (since 1.4.39, a code return by jserv is also included in the exception object;
-	 * since 0.5.27, for MsgCode.ext, the exception replied by jserv, e.g. a DocsException
-	 * with its excode, see {@link #rebuildExt(String)})
+	 * @throws SemanticException jserv replied with an error code.
+	 * Since 0.5.28 (semantic.jserv 1.6.4), the exception replied by jserv, AnsonResp.ex,
+	 * e.g. a DocsException with its excode and reasons, deserialized with the reply;
+	 * otherwise a SemanticException with the replied message.
+	 * Either has the replied code and message in ex(), {@link #EXCODE_KEY} and {@link #EXMSG_KEY}
+	 * (since 1.4.39).
 	 * @throws AnsonException
 	 */
 	public AnsonMsg<AnsonResp> post(String url, AnsonMsg<? extends AnsonBody> jreq)
@@ -206,14 +187,10 @@ public class HttpServClient {
 			}
 
 			if (x.code() != MsgCode.ok) {
-				// @since 0.5.27, a coded exception, e.g. DocsException, replied with
-				// err(MsgCode.ext, e.toBlock()), is rebuilt and thrown with its excode.
-				if (x.code() == MsgCode.ext) {
-					SemanticException ext = rebuildExt(x.body(0).msg());
-					if (ext != null) throw ext;
-				}
-
-				SemanticException ex = new SemanticException(
+				// since 0.5.28, the exception replied with ServPort.errx(), e.g. a DocsException
+				SemanticException ex = x.body(0).ex();
+				if (ex == null)
+					ex = new SemanticException(
 						"Code: %s, mesage:\n%s", x.code().name(), x.body(0).msg());
 
 				// @since 1.4.39, semantic exception can be handled differently for different errors, this used for save error code at client.

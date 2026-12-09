@@ -12,6 +12,8 @@ import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +37,9 @@ import io.odysz.semantic.jserv.U.AnInsertReq;
 import io.odysz.semantic.jserv.U.AnUpdateReq;
 import io.odysz.semantic.jserv.echo.EchoReq;
 import io.odysz.semantic.jserv.echo.EchoReq.A;
+import io.odysz.jsample.SampleUser;
+import io.odysz.semantic.jsession.AnSessionReq;
+import io.odysz.semantic.tier.docs.DocsException;
 import io.odysz.semantics.x.SemanticException;
 import io.oz.jsample.SampleApp;
 
@@ -44,10 +49,8 @@ import io.oz.jsample.SampleApp;
 public class AnsonClientTest {
 	public static final String testUriClient = "test/anclient";
 	
-	/**
-	 * @deprecated 1.5.20 let's upgrade to the way of settings, like the docsync-jserv/SynssionPeer.
-	 */
-	private static String jserv = "http://localhost:8080/jserv-sample";
+//	private static String jserv = "http://localhost:8080/jserv-sample";
+
 	private static String pswd = "123456";
 	private static String filename = "src/test/res/Sun_Yat-sen_2.jpg";
 	
@@ -61,15 +64,12 @@ public class AnsonClientTest {
 	public static void init() throws InterruptedException {
 		turnred(can_quit);
 		sampleApp = SampleApp.startSampleServ(can_quit);
-		// jserv = SampleApp.sampleton().settings.jserv();
-		jserv = SampleApp.jserv();
 
 		Utils.printCaller(false);
-		// trigger factory registration, prevent error:
-		// io.odysz.anson.x.AnsonException: Invoking registered factory failed for value: session
-		// Field Type: io.odysz.semantic.jprotocol.IPort,
+
 		AnsonMsg.understandPorts(AnsonMsg.Port.echo);
 
+		String jserv = SampleApp.jserv();
     	Clients.init(jserv);
     	errCtx = new ErrorCtx() {
     		public void err(MsgCode code, String resp, String ...args ) {
@@ -82,6 +82,41 @@ public class AnsonClientTest {
 	public static void close() throws InterruptedException {
 		turngreen(can_quit);
 		sampleApp.join();
+	}
+
+	/**
+	 * regist_login rejected by the server with a DocsException, replied by AnSession with
+	 * errx(MsgCode.ext, e) in AnsonResp.ex, and thrown by HttpServClient.post() as it is
+	 * deserialized with the reply, without parsing the message.
+	 * SampleUser (jserv-sample 1.5.10) rejects the device {@link SampleUser#unknownDevice}.
+	 * @since 0.5.28
+	 */
+	@Test
+	public void registLoginRejected() throws Exception {
+		String jserv = SampleApp.jserv();
+		SemanticException x = assertThrows(SemanticException.class, () ->
+			SessionClient.loginAct(jserv, testUriClient, AnSessionReq.A.registLogin,
+					"ody", pswd, SampleUser.unknownDevice, null));
+
+		assertTrue(x instanceof DocsException, x.getClass().getName());
+		assertEquals(DocsException.DeviceUnknown, x.excode());
+		assertArrayEquals(new String[] {SampleUser.unknownDevice, "jsample"}, ((DocsException) x).reasons());
+		assertEquals(MsgCode.ext, x.ex().get(HttpServClient.EXCODE_KEY));
+
+		// the same with Clients.asyRegistLogin(), OnErrx
+		CompletableFuture<Object[]> err = new CompletableFuture<Object[]>();
+		Clients.asyRegistLogin(testUriClient, "ody", pswd, SampleUser.unknownDevice, null,
+				(c) -> err.complete(new Object[] {MsgCode.ok, null}),
+				(code, e) -> err.complete(new Object[] {code, e}));
+		Object[] codex = err.get(10, TimeUnit.SECONDS);
+		assertEquals(MsgCode.ext, codex[0]);
+		assertTrue(codex[1] instanceof DocsException);
+		assertEquals(DocsException.DeviceUnknown, ((DocsException) codex[1]).excode());
+
+		// another device logs in
+		SessionClient c = SessionClient.loginAct(jserv, testUriClient, AnSessionReq.A.registLogin,
+				"ody", pswd, "anclient.java.test", null);
+		assertEquals("ody", c.ssInfo().uid());
 	}
 
 	@Test
@@ -121,6 +156,7 @@ public class AnsonClientTest {
 
 	private void getEcho(String string, String roleId)
 			throws SemanticException, IOException, SQLException, AnsonException {
+		String jserv = SampleApp.jserv();
 		if (!jserv.contains("jserv-sample")) {
 			Utils.warn("getEcho() can only work with jsample");
 			Utils.warn(jserv);
@@ -128,12 +164,10 @@ public class AnsonClientTest {
 		EchoReq req = (EchoReq) new EchoReq().a(A.echo);
 
 		String t = "menu";
-		String[] act = AnsonHeader.usrAct("SemanticClientTest", "init", t,
-				"test jclient.java getEcho()");
-		AnsonHeader header = client.header().act(act);
+		String[] act = AnsonHeader.usrAct("SemanticClientTest", "init", t, "test jclient.java getEcho()");
 
 		AnsonMsg<? extends AnsonBody> jmsg = client.<EchoReq>userReq("test/echo", Port.echo, req);
-		jmsg.header(header);
+		jmsg.header(client.ssInf, act);
 
 		Anson.verbose = true;
 		AnsonResp resp = client.commit(jmsg, errCtx);
@@ -159,13 +193,11 @@ public class AnsonClientTest {
 					.formatInsertReq(furi, null, "a_attaches")
 					.cols("attName", "busiId", "busiTbl", "uri")
 					.nv("attName", "'s Portrait")
-					// The parent pk can't be resulved, we must provide the value. FIXME
-					// See https://odys-z.github.io/notes/semantics/best-practices.html#fk-ins-cate
 					.nv("busiId", "admin")
 					.nv("busiTbl", "a_users")
 					.nv("uri", b64))));
 
-		jmsg.header(client.header());
+		jmsg.header(client.ssInf);
 
 		AnsonResp resp = client.commit(jmsg, errCtx);
 		String aid = resp.resulvedata("a_attaches", "attId", 0);

@@ -43,7 +43,6 @@ class HttpServClientTest {
  				Port.echo.url("http://localhost:8964/jserv-sample/echo.less"),
  				HttpServClient.escapeUrlParam(jreq)));
 
- 		// System.out.println(url);
  		Utils.logT(new Object() {}, url.toString());
 
 		assertEquals(parss.length, url.toString().split("\\%2B").length);

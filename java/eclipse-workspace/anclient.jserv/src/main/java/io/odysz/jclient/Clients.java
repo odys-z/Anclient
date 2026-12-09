@@ -38,7 +38,7 @@ public class Clients {
 
 	/**
 	 * Error callback with the exception, e.g. a DocsException replied by the server
-	 * with MsgCode.ext and rebuilt by HttpServClient#post(), for the business tier to
+	 * with MsgCode.ext in AnsonResp.ex, thrown by HttpServClient#post(), for the business tier to
 	 * handle with its excode.
 	 * @since 0.5.27
 	 */
@@ -124,9 +124,9 @@ public class Clients {
 	 * @param deviceId can be null, for a device not registered yet in this domain
 	 * @param devname can be null
 	 * @param onOk
-	 * @param onErr on failure, with the exception. For a coded rejection, e.g.
-	 * DocsException.DeviceNotSynced, err(MsgCode.ext, the rebuilt exception);
-	 * otherwise the server's code, e.g. MsgCode.exSession, or MsgCode.exIo.
+	 * @param onErr on failure, with the replied code and exception, e.g. for a coded rejection,
+	 * err(MsgCode.ext, the DocsException, e.g. DocsException.DeviceNotSynced), or
+	 * err(MsgCode.exSession, a SemanticException); MsgCode.exIo for network errors.
 	 * @since 0.5.27
 	 */
 	public static void asyRegistLogin(String byuri, String uid, String pswdPlain,
@@ -139,8 +139,8 @@ public class Clients {
 					onOk.ok(c);
 				} catch (SemanticException e) {
 					Object code = e.ex().get(HttpServClient.EXCODE_KEY);
-					onErr.err(e.excode() != 0 ? MsgCode.ext
-							: code instanceof MsgCode ? (MsgCode) code : MsgCode.exSemantic, e);
+					onErr.err(code instanceof MsgCode ? (MsgCode) code
+							: e.excode() != 0 ? MsgCode.ext : MsgCode.exSemantic, e);
 				} catch (SsException e) {
 					onErr.err(MsgCode.exSession, new SemanticException("%s", e.getMessage()));
 				} catch (AnsonException | IOException e) {

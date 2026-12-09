@@ -417,7 +417,7 @@ public class Doclientier extends Semantier {
 				if (ex instanceof IOException)
 					continue;
 				else if (ex instanceof DocsException) {
-					// since 0.5.27, rebuilt by HttpServClient.post(), e.g. DocsException.Duplicate
+					// since 0.5.28, replied in AnsonResp.ex, thrown by HttpServClient.post(), e.g. DocsException.Duplicate
 					DocsException dx = (DocsException) ex;
 					errHandler.err(MsgCode.ext, String.join(", ", dx.reasons()));
 				}
