@@ -7,6 +7,28 @@ export struct UserDialogModel {
     has-abort : bool,
 }
 
+/** A row of the synode list page: an org's section, a domain's group, or a synode. Since 0.1.5 */
+export enum SynodeRowKind { org, domain, synode }
+
+/** Filled by the host, see SynodeGroups (synodomains.h). */
+export struct SynodeRow {
+    kind   : SynodeRowKind,
+    /** "" for synodes whose org is not known */
+    org    : string,
+    domain : string,
+    synid  : string,
+    jserv  : string,
+    /** the synode the desktop logs in to */
+    current: bool,
+}
+
+export struct SynodesModel {
+    rows  : [SynodeRow],
+    /** The synode being logged in to, after a click; "" if none. */
+    busy  : string,
+    detail: string,
+}
+
 export struct UserProfileModel {
     info_label: string,
     detail_label: string,

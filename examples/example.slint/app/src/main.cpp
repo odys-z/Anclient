@@ -62,6 +62,42 @@ int main(int argc, char **argv) {
 
     WebviewHost album_view;   // the album webview window, on its own thread
 
+    /**
+     * Fill the synode list (the [i] page, SynodesState) from the settings: the current synode and
+     * the synodes logged in to, sectioned by org and grouped by domain, see SynodeGroups.
+     */
+    auto refresh_synodes = [ui_weak]() {
+        auto app = ui_weak.lock();
+        if (!app) return;
+        const DesktopSettings& s = Slingleton::appsettings;
+
+        auto rows = std::make_shared<slint::VectorModel<SynodeRow>>();
+        for (const auto& r : SynodeGroups::rows(s)) {
+            rows->push_back(SynodeRow{
+                .kind = r.kind == SynodeListRow::Kind::org_row ? SynodeRowKind::Org
+                      : r.kind == SynodeListRow::Kind::domain_row ? SynodeRowKind::Domain : SynodeRowKind::Synode,
+                .org{r.org}, .domain{r.domain}, .synid{r.synid}, .jserv{r.jserv},
+                .current = r.current});
+        }
+
+        auto m = (*app)->global<SynodesState>().get_model();
+        m.rows = rows;
+        m.detail = s.synode_id.empty()
+            ? "No synode is selected. Click one to log in, or set one up in User settings."
+            : std::format("Current: {} of domain {}, user {}. Click a synode to log in to it.",
+                          s.synode_id, s.domain, s.admin);
+        (*app)->global<SynodesState>().set_model(m);
+    };
+
+    /** Show the Home page, e.g. after logging in to a synode of the list. */
+    auto go_home = [ui_weak]() {
+        if (auto app = ui_weak.lock()) {
+            auto a = (*app)->global<AppState>().get_model();
+            a.menu_id = (*app)->global<IDs>().get_m_home();
+            (*app)->global<AppState>().set_model(a);
+        }
+    };
+
     ui->on_menu_changed([&](slint::SharedString page_ix) {
         std::string menu_id = string{page_ix};
         anlog(std::format("Menu changed! ID: {}", menu_id));
@@ -77,6 +113,9 @@ int main(int argc, char **argv) {
             bind_profile(p, slingle.appsettings);
             ui->global<UserProfile>().set_model(p);
         }
+
+        if (menu_id == menu_edge)
+            refresh_synodes();
 
         if (menu_id == menu_album) {
             album_view.open(ui_weak, slingle.appsettings);   // returns at once; raises an open window
@@ -506,6 +545,113 @@ int main(int argc, char **argv) {
         insert_status(ui, "Name this device and save the settings to register it again.");
     });
 
+    /**
+     * A synode clicked in the synode list (the [i] page), as Android's SynodePicker: log in to it
+     * with its domain's credentials (domain_settings()), and on success make it the current synode
+     * and show Home. The current synode, online, just shows Home.
+     * A domain whose password isn't saved, or can't be opened, is logged in to in User settings.
+     */
+    ui->on_switch_synode([&ui, ui_weak, &slingle, commit_settings, refresh_synodes, go_home](
+            const ss& org, const ss& domain, const ss& synid, const ss& jserv) {
+        if (!string{ui->global<SynodesState>().get_model().busy}.empty())
+            return;   // a login is running
+
+        const DesktopSettings& cur = slingle.appsettings;
+        const string dom{domain}, sid{synid}, js{jserv};
+
+        if (dom == cur.domain && sid == cur.synode_id && js == cur.synode_jserv
+                && ui->global<ExplorerState>().get_model().synode_linked) {
+            go_home();
+            return;
+        }
+
+        // kept alive by the callbacks, as the temp client keeps a reference
+        auto s = std::make_shared<DesktopSettings>(domain_settings(cur, dom, Slingleton::secret));
+        s->synode_id = sid;
+        s->synode_jserv = js;
+        if (!org.empty()) s->org = string{org};
+
+        if (s->domain_token.empty()) {
+            show_dlg(ui_weak, "Password needed",
+                std::format("The password of domain {} is not saved on this computer, or can't be opened.\n"
+                            "Select the domain and synode {} in User settings, enter the password and save.", dom, sid));
+            return;
+        }
+        if (auto err = Slingleton::validate_settings(*s)) {
+            show_dlg(ui_weak, "Can't log in to "s + sid, *err);
+            return;
+        }
+
+        auto busy = [ui_weak](const string& synode, const string& detail) {
+            if (auto app = ui_weak.lock()) {
+                auto m = (*app)->global<SynodesState>().get_model();
+                m.busy = slint::SharedString(synode);
+                if (!detail.empty()) m.detail = slint::SharedString(detail);
+                (*app)->global<SynodesState>().set_model(m);
+            }
+        };
+        busy(sid, std::format("Logging in to {} ({}) ...", sid, js));
+        insert_status(ui, std::format("Logging in to {} of domain {}: {}", sid, dom, js));
+
+        auto temp = std::make_shared<AsynClienter>(ui_weak, *s, JServUrl{js, &Slingleton::opts},
+                [](connect_state) { anlog("Temp-link should never be openned"); });
+
+        temp->asy_regist_login(s->admin, s->domain_token, s->device, s->devname,
+            [ui_weak, s, temp, js, commit_settings, refresh_synodes, go_home, busy](
+                    const string& devid, const string& devname, shared_ptr<DocProfile> prf) {
+                // network thread: the synode's web url, as Settings' Ping (EchoReq::A::pubConfig)
+                string weburl;
+                try {
+                    AnsonResp r = Clients::pingLess(JServUrl{js, &Slingleton::opts}, s->sysuri,
+                            "ping by synode list", AsynClienter::onErr, EchoReq::A::pubConfig);
+                    weburl = Slingleton::weburl_of(r, js);
+                } catch (const std::exception& e) {
+                    anwarn("Synode list, pinging web url: "s + e.what());
+                } catch (...) {
+                    anwarn("Synode list, pinging web url failed.");
+                }
+
+                slint::invoke_from_event_loop([ui_weak, s, devid, devname, prf, weburl,
+                                               commit_settings, refresh_synodes, go_home, busy]() {
+                    busy("", "");
+                    if (devid.empty()) {
+                        show_dlg(ui_weak, "Login failed", "Logged in, but the synode returned no device id.");
+                        refresh_synodes();
+                        return;
+                    }
+                    DesktopSettings s2{*s};
+                    s2.device  = devid;
+                    s2.devname = devname;
+                    if (!weburl.empty())
+                        s2.album_web = weburl;
+                    else if (s2.synode_id != Slingleton::appsettings.synode_id)
+                        s2.album_web = "";   // the old synode's: set it in User settings
+                    if (prf) {
+                        DocProfile p{*prf};
+                        p.device.id = devid;
+                        p.device.devname = devname;
+                        Synodomains::save(s2.domains, p, s2.admin, s2.domain_token, s2.synode_jserv,
+                                          Slingleton::secret);
+                    }
+                    commit_settings(s2, std::format("Logged in to {} of domain {}.", s2.synode_id, s2.domain));
+                    if (s2.album_web.empty())
+                        insert_synstatus(ui_weak, "The synode reported no web url: set it in User settings.");
+                    refresh_synodes();
+                    go_home();
+                });
+            },
+            [ui_weak, temp, refresh_synodes, busy](MsgCode::Code c, const string& m, const shared_ptr<SemanticException>& ex) {
+                string t = AsynClienter::login_err_text(c, m, ex);
+                anerror(t);
+                slint::invoke_from_event_loop([ui_weak, t, refresh_synodes, busy]() {
+                    busy("", "");
+                    refresh_synodes();
+                    insert_synstatus(ui_weak, "Login failed. "s + t);
+                    show_dlg(ui_weak, "Login failed", t);
+                });
+            });
+    });
+
     ui->on_save_userinfo([&ui, &ui_weak, &slingle, commit_settings]() {
         UserProfileModel p = ui->global<UserProfile>().get_model();
 
@@ -630,14 +776,16 @@ int main(int argc, char **argv) {
         ui->global<ExplorerState>().set_model(explorer);
     }
 
-    slint::invoke_from_event_loop([&ui, &slingle]() {
+    slint::invoke_from_event_loop([&ui, &slingle, refresh_synodes]() {
         auto appstat = ui->global<AppState>().get_model();
         auto profile = ui->global<UserProfile>().get_model();
 
         bool reload = bind_profile(profile, slingle.appsettings);
 
         if (slingle.validsettings()) {
-            appstat.menu_id = menu_home;
+            // the synode list is the starting page, as Android's synode selecting at startup
+            appstat.menu_id = menu_edge;
+            refresh_synodes();
         } else {
             appstat.menu_id = menu_user;
             profile.detail_label = "Please check settings!";

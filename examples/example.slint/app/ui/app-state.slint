@@ -1,4 +1,4 @@
-import { AppModel, UserDialogModel, UserProfileModel, ExplorerModel, ExplorerView } from "models.slint";
+import { AppModel, UserDialogModel, UserProfileModel, ExplorerModel, ExplorerView, SynodesModel } from "models.slint";
 
 export global IDs {
     out property <string> m_home   : "home";
@@ -88,4 +88,9 @@ export global ExplorerState {
         drawer-open : true,
     };
     callback model-changed(ExplorerModel);
+}
+
+/** The synode list page (the [i] menu), filled by the host on showing it. Since 0.1.5 */
+export global SynodesState {
+    in-out property <SynodesModel> model: { rows: [], busy: "", detail: "" };
 }

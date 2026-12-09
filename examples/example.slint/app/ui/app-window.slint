@@ -5,14 +5,14 @@ import { PathItemData, FileKind } from "models.slint";
 // import { TableViewPage } from "./table_view_page.slint";
 import { CustomTableViewPage } from "./custom-table.slint";
 import { HomeForm } from "home.slint";
-import { EdgeHealth } from "edge-health.slint";
+import { SynodesPage } from "synodes.slint";
 import { User } from "user.slint";
 import { UserDialog } from "./controls/user-dialog.slint";
 import { MessageDialog, UploadDialog, HostDialog } from "dialogs.slint";
 import { FileExplorer } from "file-explorer.slint";
 
 import { IDs, AppState, ExplorerState } from "app-state.slint";
-export { IDs, AppState, UserDialogState, UserProfile, ExplorerState } from "app-state.slint";
+export { IDs, AppState, UserDialogState, UserProfile, ExplorerState, SynodesState } from "app-state.slint";
 
 export component App inherits Window {
   default-font-family: "Microsoft YaHei UI";
@@ -87,6 +87,13 @@ export component App inherits Window {
   /** Make the device name editable again, to register the device again when saving, see main.cpp. */
   callback reset_device();
 
+  // synodes, the [i] page
+  /**
+   * A synode clicked in the synode list: log in to it, with its domain's credentials.
+   * arg: org, domain, synode id, jserv
+   */
+  callback switch_synode(string, string, string, string);
+
   function notify-changed() {
       AppState.model-changed(AppState.model);
   }
@@ -120,7 +127,7 @@ export component App inherits Window {
         
         sub-menu-data: [
           {id: IDs.m_user, icon:UseIcons.icons.Setting-two, name:"User"},
-          {id: IDs.m_edge, icon:UseIcons.icons.Info, name:"Settings"}
+          {id: IDs.m_edge, icon:UseIcons.icons.Info, name:"Synodes"}
         ];
 
         change(index, data) => {
@@ -207,12 +214,14 @@ export component App inherits Window {
           }
         }
 
-        if (AppState.model.menu_id == IDs.m_edge) : Rectangle {
-          background: #b0d0d0;
-          EdgeHealth {
-            width: 100%; height: 100%;
-            echows-clicked(msg) => { root.echows(msg); }
-            pingws-clicked => { root.pingws(self.file_paths); }
+        // the synode list, also the starting page, see main.cpp
+        if (AppState.model.menu_id == IDs.m_edge) : SynodesPage {
+          vertical-stretch: 1;
+          select(row) => { root.switch_synode(row.org, row.domain, row.synid, row.jserv); }
+          open-settings => {
+            AppState.model.menu_id = IDs.m_user;
+            root.notify-changed();
+            menu-changed(IDs.m_user);
           }
         }
 
