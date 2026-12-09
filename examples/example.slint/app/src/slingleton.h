@@ -86,7 +86,6 @@ namespace anson {
         register_semantier(&opts, "ast");
         register_doctier(&opts, "ast");
         register_anclient_cmake(&opts, "ast");
-        register_docprofileAst(&opts);
         register_qmltest(&opts, "ast");
         register_langstringAst(&opts);
 
@@ -348,7 +347,9 @@ namespace anson {
         SessionClient ssclient{JServUrl{synjserv, &opts}, {}, {}};
 
         try {
-            ssclient.loginWithUri(appsettings.sysuri, uid, pswd, "test-device",
+            // checks the user only: this device's id if registered (verified), otherwise none,
+            // as a device that is not found is rejected, see AnSessionReq.A.registLogin
+            ssclient.loginWithUri(appsettings.sysuri, uid, pswd, appsettings.device,
                               [ui, this](MsgCode::Code c, const string& e, const vector<string>& args) {
             insert_status(ui, e);
             });
@@ -546,7 +547,7 @@ namespace anson {
      */
     static std::optional<std::string> validate_settings(DesktopSettings s) {
       return [&]() -> std::optional<std::string> {
-            if (s.device.empty())	return "device id is empty";
+            if (auto err = validate_devname(s.devname)) return err;
             if (s.market_id.empty())	return "market id is empty";
             if (s.domain.empty()) 	return "domain id is mepty";
             if (s.org.empty())		return "org id is empty";

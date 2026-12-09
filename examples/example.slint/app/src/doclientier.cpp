@@ -155,25 +155,20 @@ void AsynClienter::query_syncflags(const map<string, vector<LangExt::VarType>>& 
 }
 
 /**
- * Register a device.
- *
- * This can only work after this asy-doclientier is logged in. Avoid bring up beating thread for
- * avoiding temp-client leads to memory access violation in jthread.
- *
- * @brief AsynClienter::asy_register_dev
- * @param set_inst
- * @param ok
- * @param err
+ * Log in with regist_login in a thread, see doclientier.h.
+ * The caller keeps this temporary client alive by capturing it in ok and err.
  */
-void AsynClienter::asy_register_dev(const DesktopSettings& set_inst, OnOk ok, OnError err) {
-    std::thread registdev_thread([this, set_inst, ok, err]() {
+void AsynClienter::asy_regist_login(const string& uid, const string& pswd, const string& device_id,
+            const string& devname, std::function<void(const string& device_id)> ok, OnErrx err) {
+    string uri = appsettings.sysuri;
+    std::thread login_thread([this, uri, uid, pswd, device_id, devname, ok, err]() {
         try {
-            string devname = cleanz_devname(set_inst.device);
-            regist_device(set_inst, devname, ok, err);
-        } catch(logic_error e) {
-            err(MsgCode::Code::exGeneral, "Cannot Register Diveice: "s + e.what(), {});
+            if (client.regist_login(uri, uid, pswd, device_id, devname, err))
+                ok(client.ssInf.device);
+        } catch (const std::exception& e) {
+            err(MsgCode::Code::exGeneral, e.what(), nullptr);
         }
     });
-    registdev_thread.detach();
+    login_thread.detach();
 }
 }

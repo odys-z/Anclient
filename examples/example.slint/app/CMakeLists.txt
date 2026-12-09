@@ -19,7 +19,6 @@ add_executable(${PROJECT_NAME}
     src/slingleton.cpp
     src/slingleton.h
     src/ipcagent_manager.h
-    src/gen/doc_profile.hpp
     src/gen/app_settings.hpp
     src/gen/wsport.hpp
     src/doctier.cpp

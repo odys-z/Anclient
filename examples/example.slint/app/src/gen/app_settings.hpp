@@ -9,7 +9,7 @@
 #include <io/odysz/module/rs.h>
 
 #include <io/odysz/gen/anclient_settings.hpp>
-#include <gen/doc_profile.hpp>
+#include <io/odysz/gen/doctier.hpp>
 
 
 namespace anson {

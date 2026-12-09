@@ -100,7 +100,7 @@ protected:
         register_jserv(&opts);
         register_semantier(&opts, "ast");
         register_doctier(&opts, "ast");
-        register_iport<WSPort_test>(&opts, "ast/wsport.ast.json");
+        register_iport<WSPort>(&opts, "ast/wsport.ast.json");
         register_anclient_cmake(&opts, "ast"); // AnclientSettings: device, admin, domain_token, sysuri, ... (as slingleton.h)
         register_desktopsettingsAst(&opts);
 
@@ -208,7 +208,7 @@ TEST_F(Ipclient, PING_Place_Task) {
     uploadreq.syncingPage = {pthpage};
     uploadreq.syncingPage.end = clientPaths.size();
     uploadreq.syncingPage.start = 0;
-    AnsonMsg<DocsReq> msg(Port{&opts, WSPort_test::ping}, uploadreq);
+    AnsonMsg<DocsReq> msg(Port{&opts, WSPort::ping}, uploadreq);
     msg.code = MsgCode::Code::ext; // Should it be a good idea to change name of sentinel to null?
 
     wsclient->asynSend(msg);

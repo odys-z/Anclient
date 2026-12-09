@@ -482,7 +482,8 @@ int main(int argc, char **argv) {
             auto p = (*app)->global<UserProfile>().get_model();
             p.synode_jserv = slint::SharedString(s.synode_jserv);
             p.synode_web   = slint::SharedString(s.album_web);
-            p.is_device_locked = !s.device.empty();
+            p.device = device_label(s);
+            p.is_device_locked = device_named(s);
             (*app)->global<UserProfile>().set_model(p);
         }
         anlog("saved: "s + settings_path);
@@ -509,7 +510,8 @@ int main(int argc, char **argv) {
         s.synode_jserv = p.synode_jserv;
         s.admin = string{p.user_id_text};
         s.domain_token = p.password_text;
-        s.device = p.device;
+        if (!p.is_device_locked)
+            s.devname = string{p.device};   // validated by validate_settings(), not changed
         s.album_web = string{p.synode_web};
         s.album_web = resolve_album_weburl(s.album_web, s.synode_jserv);
         if (s.album_web.empty() && !LangExt::isblank(string{p.synode_web})) {
@@ -535,59 +537,40 @@ int main(int argc, char **argv) {
                 ui->global<UserProfile>().set_model(profile);
             }
 
-            if (LangExt::isblank(slingle.appsettings.device)) {
-                // TASK: check device with the synode.
+            if (!device_named(slingle.appsettings)) {
+                // A new device, or a registered one not yet named here: name it with regist_login,
+                // which registers it, or restores it and updates its name, see AnSessionReq.A.registLogin.
                 shared_ptr temp_doclientier = std::make_shared<AsynClienter>(ui_weak, s, JServUrl{s.synode_jserv, &slingle.opts},
                         [ui_weak](connect_state connstates) {
                             anlog("Temp-link should never be openned");
                         });
 
-                temp_doclientier->login_synode(s.admin, s.domain_token, s.device);
-
-                if (temp_doclientier->client.ssInf.ssid.empty()) {
-                    show_dlg(ui_weak, "Warning", "Must login to a synode for creating a new device.");
-                    return; // Automatically destroyed here (ref count hits 0)
-                }
-
-
-                // FIXME 2026-09-30 Same name devices can be registered:
-                // synode0   device  devname  mac  org     owner  cdate                io_oz_synuid
-                // --------  ------  -------  ---  ------  -----  -------------------  -------------
-                // pm-4-hub  0001    h30           pmking  admin  2026-08-24 12:58:39  pm-4-hub,0001
-                // pm-4-hub  0002                  pmking  admin  2026-08-31 11:00:50  pm-4-hub,0002
-                // pm-4-hub  0003    test-1        pmking  admin  2026-09-30 08:36:29  pm-4-hub,0003
-                // pm-4-hub  0004    test-1        pmking  admin  2026-09-30 09:09:44  pm-4-hub,0004
-                //
-                // Capture temp_doclientier in the lambda to keep it alive until the network callback executes
-                temp_doclientier->asy_register_dev(s,
-                    [ui_weak, s, commit_settings, temp_doclientier](const AnsonResp& r) {
-                        // The synode replies DocsResp{device: {id, synode0, devname}}.
-                        // Persist the id it allocated, not the name typed in the UI.
-                        const auto* dr = dynamic_cast<const DocsResp*>(&r);
-                        string devid   = dr ? dr->device.id : ""s;
-                        string devname = dr ? dr->device.devname : ""s;
-                        string m = r.m;
+                // Capture temp_doclientier in the lambdas to keep it alive until the network callback executes
+                temp_doclientier->asy_regist_login(s.admin, s.domain_token, s.device, s.devname,
+                    [ui_weak, s, commit_settings, temp_doclientier](const string& devid) {
                         // network thread -> UI thread
-                        slint::invoke_from_event_loop([ui_weak, s, m, devid, devname, commit_settings]() {
+                        slint::invoke_from_event_loop([ui_weak, s, devid, commit_settings]() {
                             if (devid.empty()) {
-                                insert_synstatus(ui_weak, "Device registered, but the synode returned no device id. Settings are not saved.");
+                                insert_synstatus(ui_weak, "Logged in, but the synode returned no device id. Settings are not saved.");
                                 return;
                             }
                             DesktopSettings s2 {s};
                             s2.device = devid;
-                            commit_settings(s2, m);
+                            commit_settings(s2, "");
                             show_dlg(ui_weak, "Saved",
-                                     std::format("User: {}\n Device: {} [{}]\n Domain: {}\n{}",
-                                                 s2.admin, devname, devid, s2.domain, m));
+                                     std::format("User: {}\n Device: {}\n Domain: {}",
+                                                 s2.admin, device_label(s2), s2.domain));
                         });
-                    }, [ui_weak, temp_doclientier](MsgCode::Code c, const string& e, const vector<string> &a) {
-                        AsynClienter::onErr(c, e, a);
-                        // e.g. "Device, xxx, already exists in org." - was only logged before
-                        insert_synstatus(ui_weak, "Failed to register device: "s + e);
+                    },
+                    [ui_weak, temp_doclientier](MsgCode::Code c, const string& m, const shared_ptr<SemanticException>& ex) {
+                        string t = AsynClienter::login_err_text(c, m, ex);
+                        anerror(t);
+                        insert_synstatus(ui_weak, "Settings are not saved. "s + t);
+                        show_dlg(ui_weak, "Login failed", t);
                     });
             }
             else {
-                // device already registered: this path used to drop s without saving it.
+                // device already registered and named
                 commit_settings(s, "");
             }
         }

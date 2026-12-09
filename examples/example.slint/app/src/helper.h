@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <string>
+#include <optional>
 #include <algorithm>
 #include <memory>
 #include <vector>
@@ -130,6 +131,21 @@ inline static string resolve_album_web(const anson::DesktopSettings& s) {
  */
 
 /**
+ * A device is locked in Settings once it is registered and named here.
+ */
+inline static bool device_named(const anson::DesktopSettings& s) {
+    return !s.device.empty() && !s.devname.empty();
+}
+
+/**
+ * The device shown in Settings: "name [id]" when named, the name being typed otherwise.
+ * An unnamed registered device (settings of older versions) shows nothing, to be named.
+ */
+inline static string device_label(const anson::DesktopSettings& s) {
+    return device_named(s) ? std::format("{} [{}]", s.devname, s.device) : s.devname;
+}
+
+/**
  * jserv_list is not bind here (populated later via query_domnodes/on_domnodes,
  * it isn't shown in a ComboBox so it doesn't need the same startup seeding).
  * domains_list and synodes_list are seeded with just the configured value so
@@ -146,8 +162,8 @@ inline static bool bind_profile(UserProfileModel& p, const anson::DesktopSetting
     bool refresh =  string{p.regiserv} != s.regiserv;
 
     p.market_name = s.market_name;
-    p.device = s.device;
-    p.is_device_locked = !s.device.empty();
+    p.device = device_label(s);
+    p.is_device_locked = device_named(s);
     p.regiserv = s.regiserv;
     p.regist_uid  = s.centralUid.empty() ? "admin" : s.centralUid;
     p.regist_pswd = s.centralPswd;
@@ -226,14 +242,22 @@ inline static void show_dlg(slint::ComponentWeakHandle<App> weak_ui, const strin
 }
 
 /**
- * Clean the name string to avoid formatted readable string polution.
+ * Validate the device name typed by the user, without changing it. A device must be named
+ * before any login with regist_login. Brackets are not allowed, as the name is shown with
+ * the device id, "name [id]".
  *
- * @brief cleanz_devname
- * @param suspecious
- * @return e.g. my-device[001] => my-device
+ * @brief validate_devname
+ * @param name
+ * @return the reason the name is not valid, or nullopt
  */
-inline static string cleanz_devname(const string& suspecious) {
-    std::regex pattern(R"(\[[^\]]*\])");
-    std::string result = std::regex_replace(suspecious, pattern, "");
-    return result;
+inline static std::optional<string> validate_devname(const string& name) {
+    if (anson::LangExt::trim(name).empty())
+        return "Please name this device in Settings before logging in.";
+    if (name != anson::LangExt::trim(name))
+        return "The device name can't start or end with spaces.";
+    if (name.find_first_of("[]") != string::npos)
+        return "The device name can't contain '[' or ']'.";
+    if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7f; }))
+        return "The device name can't contain control characters.";
+    return std::nullopt;
 }

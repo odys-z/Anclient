@@ -93,25 +93,71 @@ public:
         std::cout << "'''''''''''''''''''''''''''''''''''''''''''''''";
     }
 
-    void login_synode(const string &uid, const string &pswd, const string& device) noexcept {
+    /**
+     * The message of a login error for the user: a coded rejection, a DocsException in
+     * AnsonResp::ex, in words, the same as Android's AlbumApp.loginRejection(); otherwise msg.
+     */
+    static string login_err_text(MsgCode::Code c, const string& msg, const shared_ptr<SemanticException>& ex) {
+        auto dx = std::dynamic_pointer_cast<DocsException>(ex);
+        if (dx) {
+            auto r = [&dx](size_t i) { return i < dx->reasons.size() ? dx->reasons[i] : ""s; };
+            if (dx->excode == DocsExcode::UpgradeClient)
+                return "This version of the app is no longer supported by the synode. Please upgrade the app.";
+            if (dx->excode == DocsExcode::DeviceNotSynced)
+                return std::format("This device ({0}) is registered at synode {1}, and is not synchronized here yet. "
+                                   "Please try again later, or log in to {1}.", r(0), r(1));
+            if (dx->excode == DocsExcode::DeviceUnknown)
+                return std::format("This device ({}) is not registered in domain {}. "
+                                   "Please wait for synchronization and try again.", r(0), r(1));
+            if (dx->excode == DocsExcode::DevnameUsed)
+                return std::format("The device name {} is used by another user of {}. "
+                                   "Please choose another name in Settings.", r(0), r(1));
+        }
+        return msg.empty() ? std::format("Login failed ({}).", MsgCode::to_string(c)) : msg;
+    }
+
+    /**
+     * Log in this device, appsettings.device named appsettings.devname, with regist_login.
+     * Synchronous. Errors go to the status list.
+     * @return true if logged in
+     */
+    bool login_device() noexcept {
+        if (auto e = validate_devname(appsettings.devname)) {
+            insert_synstatus(window_weak, *e);
+            return false;
+        }
         try {
             anlog("''''''''''''''''''' login: "s + client.jserv.jserv() + " ''''''''''''''''''''''");
-
-            client.loginWithUri(appsettings.sysuri, uid, pswd, device, onErr);
-        } catch (const std::logic_error e) {
-            anwarn(e.what());
-            onErr(MsgCode::Code::exSession, e.what(), {});
-        } catch (const std::exception e) {
+            bool ok = regist_login(appsettings.admin, appsettings.domain_token, appsettings.devname,
+                [this](MsgCode::Code c, const string& m, const shared_ptr<SemanticException>& ex) {
+                    string t = login_err_text(c, m, ex);
+                    anerror(t);
+                    insert_synstatus(window_weak, t);
+                });
+            if (ok && client.ssInf.device != appsettings.device)
+                // e.g. the synode registered a new id; settings are only saved in Settings
+                insert_synstatus(window_weak, std::format("The synode replied device id {}, not {}. "
+                                 "Please save Settings again.", client.ssInf.device, appsettings.device));
+            return ok;
+        } catch (const std::exception& e) {
             anerror(e.what());
-            onErr(MsgCode::Code::exSession, e.what(), {});
+            insert_synstatus(window_weak, e.what());
+            return false;
         }
     }
+
+    /**
+     * Log in with regist_login in a thread, for Settings: registers the device if device_id is
+     * empty, or restores it and updates its name, see AnSessionReq.A.registLogin.
+     * The uri is copied, as the temporary client's settings may be gone when the thread runs.
+     * @param ok with the replied device id
+     */
+    void asy_regist_login(const string& uid, const string& pswd, const string& device_id, const string& devname,
+                          std::function<void(const string& device_id)> ok, OnErrx err);
 
     void asy_echows(const string& echo = "Echo by Asynclientier from C++");
 
     void query_syncflags(const map<string, vector<LangExt::VarType>>& syncing_paths, OnOk ok);
-
-    void asy_register_dev(const DesktopSettings& set_inst, OnOk ok, OnError err);
 
     /**
      * FIXME move to syn.h?
@@ -122,7 +168,7 @@ public:
     bool bringup_synlink() {
         if (LangExt::isblank(client.ssInf.ssid) || !client.heartbeating) {
             anlog("Login to "s + appsettings.synode_jserv);
-            login_synode(appsettings.admin, appsettings.domain_token, appsettings.device);
+            if (!login_device()) return false;
             client.openLink(appsettings.sysuri);
         }
 
