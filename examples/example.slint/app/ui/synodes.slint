@@ -1,0 +1,188 @@
+import { SButton } from "@surrealism/index.slint";
+import { UseIcons } from "@surrealism/use/index.slint";
+import { ScrollView } from "std-widgets.slint";
+import { SynodeRow, SynodeRowKind } from "models.slint";
+import { SynodesState, ExplorerState } from "app-state.slint";
+
+/**
+ * The synode list, the page of the [i] menu and the starting page: synodes sectioned by org,
+ * grouped by domain, as Android's synode selecting dialog (SynodePicker, the welcome FAB).
+ * Clicking a synode logs in to it, see main.cpp, on_switch_synode.
+ * @since 0.1.5
+ */
+export component SynodesPage {
+    /** A synode is clicked: log in to it (the host goes home if it's the current one and online). */
+    callback select(SynodeRow);
+    /** Open the User page, e.g. to add a synode of another domain. */
+    callback open-settings();
+
+    property <bool> online: ExplorerState.model.synode-linked;
+    property <bool> busy: SynodesState.model.busy != "";
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #1f1f14;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("imgs/album.svg");
+            image-fit: cover;
+            opacity: 0.16;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            padding: 16pt;
+
+            VerticalLayout {
+                width: min(560pt, root.width - 32pt);
+                spacing: 6pt;
+
+                // title
+                HorizontalLayout {
+                    spacing: 10pt;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            width: 24pt; height: 24pt;
+                            source: root.online ? @image-url("imgs/online.svg") : @image-url("imgs/offline.svg");
+                            colorize: root.online ? #6fcf97 : #888;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: @tr("Select a synode");
+                        font-size: 20pt; font-weight: 700; color: #b6d0f6;
+                    }
+                }
+                Text {
+                    text: SynodesState.model.detail;
+                    font-size: 11pt; color: #aaa;
+                    wrap: word-wrap;
+                }
+
+                Rectangle { height: 1px; background: #444; }
+
+                ScrollView {
+                    vertical-stretch: 1;
+                    min-height: 120pt;
+
+                    VerticalLayout {
+                        padding-bottom: 8pt;
+                        alignment: start;
+
+                        if SynodesState.model.rows.length == 0 : Text {
+                            text: @tr("No synode is set up yet. Select one in User settings.");
+                            font-size: 12pt; color: #bbb;
+                            wrap: word-wrap;
+                        }
+
+                        for row in SynodesState.model.rows : VerticalLayout {
+                            // an org's section
+                            if row.kind == SynodeRowKind.org : HorizontalLayout {
+                                padding-top: 14pt; padding-bottom: 2pt; padding-left: 6pt;
+                                spacing: 8pt;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Image {
+                                        width: 16pt; height: 16pt;
+                                        source: UseIcons.icons.Folder;
+                                        colorize: #7aa7e8;
+                                        opacity: row.org == "" ? 0.4 : 1;
+                                    }
+                                }
+                                Text {
+                                    text: row.org == "" ? @tr("Organization unknown") : row.org;
+                                    font-size: 13pt; font-weight: 700; color: #9fc2f0;
+                                    overflow: elide;
+                                }
+                            }
+
+                            // a domain's group
+                            if row.kind == SynodeRowKind.domain : HorizontalLayout {
+                                padding-left: 30pt; padding-top: 6pt;
+                                Text {
+                                    text: @tr("DOMAIN  {}", row.domain);
+                                    font-size: 9pt; font-weight: 700; color: #999;
+                                    letter-spacing: 1px;
+                                    overflow: elide;
+                                }
+                            }
+
+                            // a synode
+                            if row.kind == SynodeRowKind.synode : HorizontalLayout {
+                              padding-left: 24pt; padding-top: 2pt;
+                              syn := Rectangle {
+                                property <bool> logging: SynodesState.model.busy == row.synid;
+                                height: 40pt;
+                                border-radius: 6px;
+                                background: row.current ? #2d4a6b
+                                          : touch.has-hover && !root.busy ? #3a3a44 : transparent;
+
+                                touch := TouchArea {
+                                    enabled: !root.busy;
+                                    mouse-cursor: root.busy ? default : pointer;
+                                    clicked => { root.select(row); }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 10pt; padding-right: 10pt;
+                                    spacing: 10pt;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: 14pt; height: 14pt;
+                                            source: UseIcons.icons.Share;
+                                            colorize: #bbb;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        Text {
+                                            text: row.synid;
+                                            font-size: 13pt; color: #eee;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: row.jserv;
+                                            font-size: 9pt; color: #999;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    if syn.logging : Text {
+                                        vertical-alignment: center;
+                                        text: @tr("Logging in ...");
+                                        font-size: 10pt; color: #ffd866;
+                                    }
+                                    if row.current && !syn.logging : Text {
+                                        vertical-alignment: center;
+                                        text: root.online ? "✔ " + @tr("online") : "✔";
+                                        font-size: 11pt; color: root.online ? #6fcf97 : #b6d0f6;
+                                    }
+                                }
+                              }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { height: 1px; background: #444; }
+
+                HorizontalLayout {
+                    alignment: end;
+                    SButton {
+                        width: 150pt;
+                        show-icon: true;
+                        icon: UseIcons.icons.Setting-two;
+                        text: @tr("  User settings");
+                        clicked => { root.open-settings(); }
+                    }
+                }
+            }
+        }
+    }
+}
