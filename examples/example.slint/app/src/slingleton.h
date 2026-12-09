@@ -341,8 +341,14 @@ namespace anson {
         });
     }
 
+    /**
+     * The Login button of Settings: checks the user on the synode being set up.
+     * @param device the device id of the selected domain, "" for none (a domain never logged in,
+     *        or a device being named): never the current domain's id, which another domain rejects.
+     */
     void on_test_synlogin(const slint::ComponentHandle<App>& ui,
-                          const string& uid, const string& pswd, const string& pswd2, const string& synjserv) {
+                          const string& uid, const string& pswd, const string& pswd2, const string& synjserv,
+                          const string& device) {
 
         if (auto err = validate_jserv(synjserv)) {
             insert_status(ui, err.value());
@@ -365,7 +371,7 @@ namespace anson {
         try {
             // checks the user only: this device's id if registered (verified), otherwise none,
             // as a device that is not found is rejected, see AnSessionReq.A.registLogin
-            ssclient.loginWithUri(appsettings.sysuri, uid, pswd, appsettings.device,
+            ssclient.loginWithUri(appsettings.sysuri, uid, pswd, device,
                               [ui, this](MsgCode::Code c, const string& e, const vector<string>& args) {
             insert_status(ui, e);
             });

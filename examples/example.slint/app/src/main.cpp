@@ -509,7 +509,11 @@ int main(int argc, char **argv) {
     ui->on_test_synlogin([&ui, &slingle](const ss& uid, const ss& pswd, const ss& pswd2){
         // create a temp ssclient & a temp jserv for test login
         auto profile = ui->global<UserProfile>().get_model();
-        slingle.on_test_synlogin(ui, string{uid}, string{pswd}, string{pswd2}, string{profile.synode_jserv});
+        // the selected domain's device, not the current one's; none if the device is being (re)named
+        string device = profile.is_device_locked
+            ? domain_settings(slingle.appsettings, string{profile.domain_selected}, Slingleton::secret).device
+            : "";
+        slingle.on_test_synlogin(ui, string{uid}, string{pswd}, string{pswd2}, string{profile.synode_jserv}, device);
     });
 
     /**

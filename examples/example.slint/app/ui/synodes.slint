@@ -37,7 +37,9 @@ export component SynodesPage {
             padding: 16pt;
 
             VerticalLayout {
-                width: min(560pt, root.width - 32pt);
+                // not bound to root.width: the page's width comes from its layout info (recursion)
+                max-width: 560pt;
+                horizontal-stretch: 1;
                 spacing: 6pt;
 
                 // title
