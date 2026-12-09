@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include "app-window.h"
 #include "gen/app_settings.hpp"
+#include "synodomains.h"
 #include "ipcagent_manager.h"
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -131,18 +132,62 @@ inline static string resolve_album_web(const anson::DesktopSettings& s) {
  */
 
 /**
- * A device is locked in Settings once it is registered and named here.
+ * A device is locked in Settings once it has an id, named or not (settings of older versions
+ * have no name); it can be reset in Settings, e.g. after the synode rejected the id.
  */
-inline static bool device_named(const anson::DesktopSettings& s) {
-    return !s.device.empty() && !s.devname.empty();
+inline static bool device_locked(const anson::DesktopSettings& s) {
+    return !s.device.empty();
 }
 
 /**
- * The device shown in Settings: "name [id]" when named, the name being typed otherwise.
- * An unnamed registered device (settings of older versions) shows nothing, to be named.
+ * The device shown in Settings: "name [id]", or "[id]" without a name; the name being typed
+ * for a device without an id.
  */
 inline static string device_label(const anson::DesktopSettings& s) {
-    return device_named(s) ? std::format("{} [{}]", s.devname, s.device) : s.devname;
+    if (s.device.empty()) return s.devname;
+    return s.devname.empty() ? std::format("[{}]", s.device) : std::format("{} [{}]", s.devname, s.device);
+}
+
+/**
+ * The settings of a domain to log in to: the flat settings for the current domain (s.domain),
+ * otherwise the domain's credentials saved by a login, see Synodomains; a domain never logged in
+ * has no password and no device id (regist_login restores the user's device of devname, or registers it).
+ * After an upgrade drops DesktopSettings::domains, the current domain still works; others need
+ * the password again.
+ */
+inline static anson::DesktopSettings domain_settings(const anson::DesktopSettings& s,
+        const string& domain, anson::ISecret& secret) {
+    anson::DesktopSettings d{s};
+    d.domain = domain;
+    if (domain == s.domain)
+        return d;
+
+    auto c = anson::Synodomains::credentials(s.domains, domain, secret);
+    if (c) {
+        if (!c->uid.empty()) d.admin = c->uid;
+        d.domain_token = c->pswd.value_or("");   // can't be opened: the user enters it
+        d.device = c->device;
+        const string& name = s.domains.at(domain).profile.device.devname;
+        if (!name.empty()) d.devname = name;
+    }
+    else {
+        d.domain_token = "";
+        d.device = "";
+    }
+    return d;
+}
+
+/**
+ * Show the user, password and device of the domain selected in Settings.
+ */
+inline static void bind_domain(UserProfileModel& p, const anson::DesktopSettings& s,
+        const string& domain, anson::ISecret& secret) {
+    anson::DesktopSettings d = domain_settings(s, domain, secret);
+    p.user_id_text = d.admin;
+    p.password_text = d.domain_token;
+    p.confirm_password_text = d.domain_token;
+    p.device = device_label(d);
+    p.is_device_locked = device_locked(d);
 }
 
 /**
@@ -163,7 +208,7 @@ inline static bool bind_profile(UserProfileModel& p, const anson::DesktopSetting
 
     p.market_name = s.market_name;
     p.device = device_label(s);
-    p.is_device_locked = device_named(s);
+    p.is_device_locked = device_locked(s);
     p.regiserv = s.regiserv;
     p.regist_uid  = s.centralUid.empty() ? "admin" : s.centralUid;
     p.regist_pswd = s.centralPswd;
@@ -259,5 +304,15 @@ inline static std::optional<string> validate_devname(const string& name) {
         return "The device name can't contain '[' or ']'.";
     if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7f; }))
         return "The device name can't contain control characters.";
+    return std::nullopt;
+}
+
+/**
+ * A device without an id must be named before logging in, which registers it; a device with
+ * an id logs in with it, its name, if any, still valid (the synode replies the name it has).
+ */
+inline static std::optional<string> validate_device(const anson::DesktopSettings& s) {
+    if (s.device.empty() || !s.devname.empty())
+        return validate_devname(s.devname);
     return std::nullopt;
 }

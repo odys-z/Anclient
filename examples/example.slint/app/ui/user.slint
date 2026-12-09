@@ -6,6 +6,7 @@ import { UserProfile, AppState } from "app-state.slint";
 export component User {
     callback ping-synode(string, string, string, string);
     callback login_synode(string, string, string);
+    callback reset-device();
     /** jserv, uid, pswd */
     callback save-profile(string, string, string);
     callback query-orgdoms(string);
@@ -324,6 +325,14 @@ export component User {
                             color: #ffffffbb;
                             text: UserProfile.model.device;
                             enabled: !UserProfile.model.is_device_locked;
+                    }
+                    // e.g. after the synode rejected the device id: name it and save to register it again
+                    if (UserProfile.model.is_device_locked) : SButton {
+                        col: 2;
+                        horizontal-stretch: 0;
+                        width: 90pt;
+                        text: @tr("Reset");
+                        clicked => { root.reset-device(); }
                     }
                 }
 

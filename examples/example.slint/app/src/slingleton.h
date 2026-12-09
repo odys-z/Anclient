@@ -20,6 +20,9 @@
 #include "doclientier.h"
 #include "ipcagent_manager.h"
 #include "helper.h"
+#include "keystore.h"
+#include "secret.h"
+#include "synodomains.h"
 
 class Thumbnailer;   // thumbnailer.h
 class ViewerLoader;  // thumbnailer.h
@@ -43,6 +46,15 @@ namespace anson {
     Slingleton& operator=(Slingleton&&) = delete;
 
     static string settings_json;
+
+    /** The settings file loaded by get_instance(), where a device replied by a login is saved. */
+    inline static string settings_path;
+
+    /**
+     * Seals the passwords of DesktopSettings::domains, by the key of the OS key store
+     * (keystore.h); no key store: nothing is sealed, and the user enters the password.
+     */
+    inline static GcmSecret secret{[]() { return keystore::key(); }};
 
     /** Desktop settings is shared accross multiple clients. */
     static DesktopSettings appsettings;
@@ -91,6 +103,7 @@ namespace anson {
 
         // settings, and validate as some fields is enforced for going on
         aninfo("Loading settings from: "s + EnvPath::replaceEnv(settings_path));
+        Slingleton::settings_path = settings_path;
         instance->load_settings(settings_path, opts);
         instance->validsettings();
 
@@ -233,6 +246,7 @@ namespace anson {
           profile.domain_selected = slint::SharedString(selected);
           profile.domain_selected_idx = selectIx;
           profile.detail_label = domains.empty() ? "No domains found." : "Loading synodes ...";
+          bind_domain(profile, appsettings, selected, secret);
           (*app)->global<UserProfile>().set_model(profile);
 
           if (!selected.empty())
@@ -531,6 +545,44 @@ namespace anson {
 
     void settings(const DesktopSettings& s) { this->appsettings = std::move(s); }
 
+    /**
+     * After a login of the doclientier (on the UI thread): save the replied device, e.g. the name the
+     * synode has for a device of older settings, and the domain's credentials, with the password
+     * sealed (Synodomains), then show the device in Settings as "name [id]".
+     */
+    void logged_in(const string& device_id, const string& devname, shared_ptr<DocProfile> prf) {
+        bool changed = false;
+        if (!device_id.empty() && device_id != appsettings.device) {
+            appsettings.device = device_id;
+            changed = true;
+        }
+        if (!devname.empty() && devname != appsettings.devname) {
+            appsettings.devname = devname;
+            changed = true;
+        }
+        if (prf) {
+            DocProfile p{*prf};
+            p.device.id = appsettings.device;
+            if (p.device.devname.empty()) p.device.devname = appsettings.devname;
+            if (Synodomains::save(appsettings.domains, p, appsettings.admin, appsettings.domain_token,
+                                  appsettings.synode_jserv, secret))
+                changed = true;
+        }
+        if (!changed) return;
+
+        if (!settings_path.empty())
+            save_settings(settings_path);
+        if (auto app = window_weak.lock()) {
+            auto p = (*app)->global<UserProfile>().get_model();
+            if (string{p.domain_selected} == appsettings.domain) {
+                p.device = device_label(appsettings);
+                p.is_device_locked = device_locked(appsettings);
+                (*app)->global<UserProfile>().set_model(p);
+            }
+        }
+        insert_synstatus(window_weak, "Device: "s + device_label(appsettings));
+    }
+
     void save_settings(const string& pth) {
         anlog(std::format(R"("saving settings:
         market: {}, market_name: {}
@@ -547,7 +599,7 @@ namespace anson {
      */
     static std::optional<std::string> validate_settings(DesktopSettings s) {
       return [&]() -> std::optional<std::string> {
-            if (auto err = validate_devname(s.devname)) return err;
+            if (auto err = validate_device(s)) return err;
             if (s.market_id.empty())	return "market id is empty";
             if (s.domain.empty()) 	return "domain id is mepty";
             if (s.org.empty())		return "org id is empty";

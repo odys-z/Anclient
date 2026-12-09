@@ -61,4 +61,26 @@ class SynodomainsTest {
 		assertNull(Synodomains.credentials(domains, "unknown", reverse));
 		assertNull(Synodomains.credentials(domains, null, reverse));
 	}
+
+	/** A device id rejected by the synode is cleared, the name and the credentials kept. */
+	@Test
+	void testResetDevice() {
+		HashMap<String, DomainSettings> domains = new HashMap<String, DomainSettings>();
+		Synodomains.save(domains, profile("zsu", "X", "X0001"), "ody", "8964", "http://x:8964/jserv-album", reverse);
+		Synodomains.save(domains, profile("ura", "Y", "Y0002"), "syrskyi", "slava", "http://y:8964/jserv-album", reverse);
+
+		Synodomains.resetDevice(domains, "zsu");
+
+		Credentials c = Synodomains.credentials(domains, "zsu", reverse);
+		assertNull(c.device);
+		assertEquals("ody", c.uid);
+		assertEquals("8964", c.pswd);
+		assertEquals("pixel", domains.get("zsu").profile.device.devname);
+
+		// other domains untouched
+		assertEquals("Y0002", Synodomains.credentials(domains, "ura", reverse).device);
+
+		// never logged in
+		assertNull(Synodomains.resetDevice(domains, "unknown"));
+	}
 }

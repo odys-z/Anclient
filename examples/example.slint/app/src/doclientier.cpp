@@ -159,12 +159,15 @@ void AsynClienter::query_syncflags(const map<string, vector<LangExt::VarType>>& 
  * The caller keeps this temporary client alive by capturing it in ok and err.
  */
 void AsynClienter::asy_regist_login(const string& uid, const string& pswd, const string& device_id,
-            const string& devname, std::function<void(const string& device_id)> ok, OnErrx err) {
+            const string& devname,
+            std::function<void(const string& device_id, const string& devname, shared_ptr<DocProfile> prf)> ok, OnErrx err) {
     string uri = appsettings.sysuri;
     std::thread login_thread([this, uri, uid, pswd, device_id, devname, ok, err]() {
         try {
-            if (client.regist_login(uri, uid, pswd, device_id, devname, err))
-                ok(client.ssInf.device);
+            if (client.regist_login(uri, uid, pswd, device_id, devname, err)) {
+                auto [id, name] = replied_device();
+                ok(id, name.empty() ? devname : name, std::dynamic_pointer_cast<DocProfile>(client.profile));
+            }
         } catch (const std::exception& e) {
             err(MsgCode::Code::exGeneral, e.what(), nullptr);
         }

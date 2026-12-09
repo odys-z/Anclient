@@ -81,4 +81,20 @@ public class Synodomains {
 		String device = d.profile == null || d.profile.device == null ? null : d.profile.device.id;
 		return new Credentials(d.uid, isblank(d.pswd) ? null : secret.open(d.pswd), device);
 	}
+
+	/**
+	 * Clear the device id of a domain, e.g. after the synode rejected it (DocsException.DeviceUnknown),
+	 * so that the next regist_login registers the device again, keeping the device name.
+	 * The user and the sealed password are kept.
+	 *
+	 * @param domains
+	 * @param domain
+	 * @return the domain's settings, or null if never logged in to the domain
+	 */
+	public static DomainSettings resetDevice(Map<String, DomainSettings> domains, String domain) {
+		DomainSettings d = domains == null || isblank(domain) ? null : domains.get(domain);
+		if (d != null && d.profile != null && d.profile.device != null)
+			d.profile.device.id = null;
+		return d;
+	}
 }

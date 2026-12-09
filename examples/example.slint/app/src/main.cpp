@@ -450,6 +450,9 @@ int main(int argc, char **argv) {
     ui->on_query_domnodes([&ui, &slingle](const ss& org, const ss& domain) {
         auto profile = ui->global<UserProfile>().get_model();
         slingle.appsettings.regiserv = profile.regiserv;
+        // the domain's user, password and device, see domain_settings()
+        bind_domain(profile, slingle.appsettings, string{domain}, Slingleton::secret);
+        ui->global<UserProfile>().set_model(profile);
         slingle.query_domnodes(string{org}, string{domain});
     });
 
@@ -483,12 +486,24 @@ int main(int argc, char **argv) {
             p.synode_jserv = slint::SharedString(s.synode_jserv);
             p.synode_web   = slint::SharedString(s.album_web);
             p.device = device_label(s);
-            p.is_device_locked = device_named(s);
+            p.is_device_locked = device_locked(s);
             (*app)->global<UserProfile>().set_model(p);
         }
         anlog("saved: "s + settings_path);
         insert_synstatus(ui_weak, "Saved! "s + msg);
     };
+
+    /**
+     * Reset the device, e.g. after the synode rejected its id (DeviceUnknown): the name becomes
+     * editable, and saving the settings registers this device again. Nothing is saved until then.
+     */
+    ui->on_reset_device([&ui, &slingle]() {
+        auto p = ui->global<UserProfile>().get_model();
+        p.device = slint::SharedString(slingle.appsettings.devname);
+        p.is_device_locked = false;
+        ui->global<UserProfile>().set_model(p);
+        insert_status(ui, "Name this device and save the settings to register it again.");
+    });
 
     ui->on_save_userinfo([&ui, &ui_weak, &slingle, commit_settings]() {
         UserProfileModel p = ui->global<UserProfile>().get_model();
@@ -510,8 +525,17 @@ int main(int argc, char **argv) {
         s.synode_jserv = p.synode_jserv;
         s.admin = string{p.user_id_text};
         s.domain_token = p.password_text;
-        if (!p.is_device_locked)
+        if (!p.is_device_locked) {
+            // a new device, or one reset in Settings: registered again with this name
             s.devname = string{p.device};   // validated by validate_settings(), not changed
+            s.device  = "";
+        }
+        else {
+            // the selected domain's device, see domain_settings()
+            DesktopSettings d = domain_settings(slingle.appsettings, s.domain, Slingleton::secret);
+            s.device  = d.device;
+            s.devname = d.devname;
+        }
         s.album_web = string{p.synode_web};
         s.album_web = resolve_album_weburl(s.album_web, s.synode_jserv);
         if (s.album_web.empty() && !LangExt::isblank(string{p.synode_web})) {
@@ -537,9 +561,9 @@ int main(int argc, char **argv) {
                 ui->global<UserProfile>().set_model(profile);
             }
 
-            if (!device_named(slingle.appsettings)) {
-                // A new device, or a registered one not yet named here: name it with regist_login,
-                // which registers it, or restores it and updates its name, see AnSessionReq.A.registLogin.
+            if (s.device.empty()) {
+                // A new device, or one reset: regist_login registers it, or restores the user's
+                // device of this name, see AnSessionReq.A.registLogin.
                 shared_ptr temp_doclientier = std::make_shared<AsynClienter>(ui_weak, s, JServUrl{s.synode_jserv, &slingle.opts},
                         [ui_weak](connect_state connstates) {
                             anlog("Temp-link should never be openned");
@@ -547,15 +571,25 @@ int main(int argc, char **argv) {
 
                 // Capture temp_doclientier in the lambdas to keep it alive until the network callback executes
                 temp_doclientier->asy_regist_login(s.admin, s.domain_token, s.device, s.devname,
-                    [ui_weak, s, commit_settings, temp_doclientier](const string& devid) {
+                    [ui_weak, s, commit_settings, temp_doclientier](const string& devid, const string& devname,
+                                                                    shared_ptr<DocProfile> prf) {
                         // network thread -> UI thread
-                        slint::invoke_from_event_loop([ui_weak, s, devid, commit_settings]() {
+                        slint::invoke_from_event_loop([ui_weak, s, devid, devname, prf, commit_settings]() {
                             if (devid.empty()) {
                                 insert_synstatus(ui_weak, "Logged in, but the synode returned no device id. Settings are not saved.");
                                 return;
                             }
                             DesktopSettings s2 {s};
-                            s2.device = devid;
+                            s2.device  = devid;
+                            s2.devname = devname;
+                            if (prf) {
+                                // the domain's credentials, the password sealed, see Synodomains
+                                DocProfile p{*prf};
+                                p.device.id = devid;
+                                p.device.devname = devname;
+                                Synodomains::save(s2.domains, p, s2.admin, s2.domain_token, s2.synode_jserv,
+                                                  Slingleton::secret);
+                            }
                             commit_settings(s2, "");
                             show_dlg(ui_weak, "Saved",
                                      std::format("User: {}\n Device: {}\n Domain: {}",
@@ -570,7 +604,7 @@ int main(int argc, char **argv) {
                     });
             }
             else {
-                // device already registered and named
+                // device already registered
                 commit_settings(s, "");
             }
         }

@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -40,7 +41,9 @@ import io.oz.AlbumApp;
 import io.oz.R;
 import io.oz.album.AssetHelper;
 import io.oz.album.webview.WebAlbumAct;
+import io.odysz.semantic.tier.docs.DocProfile;
 import io.oz.albumtier.AlbumContext;
+import io.oz.albumtier.Synodomains;
 import io.oz.fpick.activity.ComfirmDlg;
 
 /**
@@ -179,13 +182,42 @@ public class PrefsContentActivity extends AppCompatActivity implements JProtocol
     /**
      * Login errors: coded rejections (since 0.7.6), see {@link AlbumApp#loginRejection(SemanticException)},
      * tell the user what to do; others are shown by {@link #showErrConfirm}.
+     * A device id the synode doesn't know (DeviceUnknown) can be reset here, see {@link #resetDevice()}.
      */
     Clients.OnErrx loginErr = (c, x) -> {
         int rejected = AlbumApp.loginRejection(x);
-        if (rejected != 0)
+        if (rejected == R.string.msg_dev_unknown)
+            runOnUiThread(() -> new AlertDialog.Builder(this)
+                .setMessage(getString(rejected, AlbumApp.rejectionReasons(x)))
+                .setPositiveButton(R.string.btn_reset_device, (dialog, which) -> resetDevice())
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
+                .show());
+        else if (rejected != 0)
             errorDlg(getString(rejected, AlbumApp.rejectionReasons(x)), 0);
         else this.showErrConfirm.err(c, x.getMessage());
     };
+
+    /**
+     * Clear the device id of the selected synode's domain, which the synode rejected, keeping the
+     * device name, so that saving the device name registers this device again (regist_login).
+     * @since 0.7.6
+     */
+    void resetDevice() {
+        String synode = prfConfig.jservlist == null ? null : prfConfig.jservlist.entry();
+        DocProfile p = prfConfig.synprofile(synode);
+        Synodomains.resetDevice(prfConfig.domains, p == null ? null : p.domain);
+        if (p != null && p.device != null)
+            p.device.id = null;
+        prfConfig.device = null;     // preferences before 0.7.6
+
+        buff_device  = null;
+        buff_devname = prfConfig.devname;
+        singleton.device(null, prfConfig.devname);
+        prfConfig.persist();
+
+        Toast.makeText(this, R.string.msg_dev_reset, Toast.LENGTH_LONG).show();
+        recreate();                  // the device name is editable again, with the register button
+    }
 
     /**
      * Register, restore or rename the device, then deep write preference: device.

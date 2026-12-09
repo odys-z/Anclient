@@ -91,6 +91,10 @@ void Slingleton::setup_doclientier(const slint::ComponentWeakHandle<App>& appwin
                 (*app)->global<ExplorerState>().set_model(data);
             }});
     });
+
+    doclientier->on_logged_in = [](const string& id, const string& name, shared_ptr<DocProfile> prf) {
+        slint::invoke_from_event_loop([id, name, prf]() { instance->logged_in(id, name, prf); });
+    };
 }
 
 void Slingleton::setup_regclient()  {

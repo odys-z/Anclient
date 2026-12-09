@@ -118,6 +118,14 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
     }
 
     /**
+     * A registered device as shown: "name [id]", or "[id]" for a device without a name,
+     * e.g. registered by an older version.
+     */
+    static String devlabel(String name, String devid) {
+        return isblank(name) ? f("[%s]", devid) : f("%s [%s]", name, devid);
+    }
+
+    /**
      * Show a registered device: title = name, summary = "name [id]", editing and
      * registering disabled. Must run on the UI thread.
      */
@@ -125,7 +133,7 @@ public class AlbumPreferenceFragment extends PreferenceFragmentCompat {
         String nm = devname(name, devid);
         device.setText(nm);
         device.setTitle(nm);
-        device.setSummary(getString(R.string.device_name, f("%s [%s]", nm, devid)));
+        device.setSummary(getString(R.string.device_name, devlabel(name, devid)));
         device.setEnabled(false);
 
         if (btnRegistDev != null) {

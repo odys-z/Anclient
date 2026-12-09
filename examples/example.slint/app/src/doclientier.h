@@ -108,7 +108,8 @@ public:
                                    "Please try again later, or log in to {1}.", r(0), r(1));
             if (dx->excode == DocsExcode::DeviceUnknown)
                 return std::format("This device ({}) is not registered in domain {}. "
-                                   "Please wait for synchronization and try again.", r(0), r(1));
+                                   "Please wait for synchronization and try again, or reset the device in Settings "
+                                   "to register it again.", r(0), r(1));
             if (dx->excode == DocsExcode::DevnameUsed)
                 return std::format("The device name {} is used by another user of {}. "
                                    "Please choose another name in Settings.", r(0), r(1));
@@ -121,8 +122,23 @@ public:
      * Synchronous. Errors go to the status list.
      * @return true if logged in
      */
+    /**
+     * Called after a login with the replied device and profile (a DocProfile), e.g. the name the
+     * synode has for a device of older settings, or a new id. Set by Slingleton, which saves them,
+     * and the domain's credentials (sealed), see Synodomains.
+     */
+    std::function<void(const string& device_id, const string& devname, shared_ptr<DocProfile> prf)> on_logged_in;
+
+    /** The device replied by the last login: [id, name], the name from the DocProfile. */
+    std::pair<string, string> replied_device() {
+        string name;
+        if (auto prf = std::dynamic_pointer_cast<DocProfile>(client.profile))
+            name = prf->device.devname;
+        return {client.ssInf.device, name};
+    }
+
     bool login_device() noexcept {
-        if (auto e = validate_devname(appsettings.devname)) {
+        if (auto e = validate_device(appsettings)) {
             insert_synstatus(window_weak, *e);
             return false;
         }
@@ -134,10 +150,10 @@ public:
                     anerror(t);
                     insert_synstatus(window_weak, t);
                 });
-            if (ok && client.ssInf.device != appsettings.device)
-                // e.g. the synode registered a new id; settings are only saved in Settings
-                insert_synstatus(window_weak, std::format("The synode replied device id {}, not {}. "
-                                 "Please save Settings again.", client.ssInf.device, appsettings.device));
+            if (ok && on_logged_in) {
+                auto [id, name] = replied_device();
+                on_logged_in(id, name, std::dynamic_pointer_cast<DocProfile>(client.profile));
+            }
             return ok;
         } catch (const std::exception& e) {
             anerror(e.what());
@@ -150,10 +166,11 @@ public:
      * Log in with regist_login in a thread, for Settings: registers the device if device_id is
      * empty, or restores it and updates its name, see AnSessionReq.A.registLogin.
      * The uri is copied, as the temporary client's settings may be gone when the thread runs.
-     * @param ok with the replied device id
+     * @param ok with the replied device id, name and profile (a DocProfile, or null)
      */
     void asy_regist_login(const string& uid, const string& pswd, const string& device_id, const string& devname,
-                          std::function<void(const string& device_id)> ok, OnErrx err);
+                          std::function<void(const string& device_id, const string& devname, shared_ptr<DocProfile> prf)> ok,
+                          OnErrx err);
 
     void asy_echows(const string& echo = "Echo by Asynclientier from C++");
 
