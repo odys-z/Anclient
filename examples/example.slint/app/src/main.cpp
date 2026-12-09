@@ -485,6 +485,7 @@ int main(int argc, char **argv) {
             auto p = (*app)->global<UserProfile>().get_model();
             p.synode_jserv = slint::SharedString(s.synode_jserv);
             p.synode_web   = slint::SharedString(s.album_web);
+            album::bind_qr(p, s.synode_id, s.synode_jserv);
             p.device = device_label(s);
             p.is_device_locked = device_locked(s);
             (*app)->global<UserProfile>().set_model(p);

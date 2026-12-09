@@ -16,6 +16,7 @@ add_executable(album_tests
     ../app/src/doclientier.cpp
     ../app/src/slingleton.cpp
     ../app/src/thumbnailer.cpp
+    ../app/src/qrcodegen/qrcodegen.cpp
     test_01_wsclient_ipcagent.cpp
     test_02_dequeue.cpp
     test_03_knownpath.cpp

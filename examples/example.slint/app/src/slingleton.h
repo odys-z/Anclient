@@ -314,6 +314,7 @@ namespace anson {
 
           if (!jserv.empty())
               profile.synode_jserv = jserv;
+          album::bind_qr(profile, selected, string{profile.synode_jserv});
 
           (*app)->global<UserProfile>().set_model(profile);
         }
@@ -334,6 +335,7 @@ namespace anson {
                         break;
                     }
                 profile.synode_jserv = jserv_select;
+                album::bind_qr(profile, string{synid}, string{jserv_select});
                 (*app)->global<UserProfile>().set_model(profile);
             }
         });
@@ -368,8 +370,12 @@ namespace anson {
             insert_status(ui, e);
             });
 
-            if (!ssclient.ssInf.ssid.empty())
+            if (!ssclient.ssInf.ssid.empty()) {
                 insert_status(ui, "Ok!");
+                auto p = ui->global<UserProfile>().get_model();
+                album::bind_qr(p, string{p.synode_selected}, synjserv);
+                ui->global<UserProfile>().set_model(p);
+            }
         }
         catch (SemanticException e) {
             anerror(e.what());
@@ -568,18 +574,21 @@ namespace anson {
                                   appsettings.synode_jserv, secret))
                 changed = true;
         }
+        if (auto app = window_weak.lock()) {
+            auto p = (*app)->global<UserProfile>().get_model();
+            if (string{p.domain_selected} == appsettings.domain) {
+                album::bind_qr(p, appsettings.synode_id, appsettings.synode_jserv);
+                if (changed) {
+                    p.device = device_label(appsettings);
+                    p.is_device_locked = device_locked(appsettings);
+                }
+                (*app)->global<UserProfile>().set_model(p);
+            }
+        }
         if (!changed) return;
 
         if (!settings_path.empty())
             save_settings(settings_path);
-        if (auto app = window_weak.lock()) {
-            auto p = (*app)->global<UserProfile>().get_model();
-            if (string{p.domain_selected} == appsettings.domain) {
-                p.device = device_label(appsettings);
-                p.is_device_locked = device_locked(appsettings);
-                (*app)->global<UserProfile>().set_model(p);
-            }
-        }
         insert_synstatus(window_weak, "Device: "s + device_label(appsettings));
     }
 

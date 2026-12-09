@@ -346,20 +346,23 @@ export component User {
                         HorizontalLayout {
                             alignment: center;
 
+                            // "{synode}\n{jserv}" for Android to scan, see app/src/qrcode.h
                             if UserProfile.model.show_qr_code: Image {
-                                width: 120px;
+                                width: 80px;
                                 height: 80px;
+                                image-fit: contain;
+                                image-rendering: pixelated;
                                 source: UserProfile.model.qr_code_image;
                             }
                             if !UserProfile.model.show_qr_code: Rectangle {
-                                width: 100px;
-                                height: 100px;
+                                width: 80px;
+                                height: 80px;
                                 background: #00000022;
                                 border-width: 1px;
                                 border-color: #ffffff55;
 
                                 Text {
-                                    text: @tr("TODO: QR");
+                                    text: @tr("No synode");
                                     color: #ffffff88;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;

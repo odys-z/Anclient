@@ -11,6 +11,7 @@
 #include "app-window.h"
 #include "gen/app_settings.hpp"
 #include "synodomains.h"
+#include "qrcode.h"
 #include "ipcagent_manager.h"
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -223,6 +224,7 @@ inline static bool bind_profile(UserProfileModel& p, const anson::DesktopSetting
     p.jserv_list = std::make_shared<slint::VectorModel<slint::SharedString>>(
         std::vector<slint::SharedString>{slint::SharedString(s.synode_jserv)});
     p.synode_selected = s.synode_id;
+    album::bind_qr(p, s.synode_id, s.synode_jserv);
     p.user_id_text = s.admin;
     p.password_text = s.domain_token;
     p.confirm_password_text = s.domain_token;

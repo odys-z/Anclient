@@ -35,6 +35,9 @@ add_executable(${PROJECT_NAME}
     src/secret.h
     src/synodomains.h
     src/keystore.h
+    src/qrcode.h
+    src/qrcodegen/qrcodegen.hpp
+    src/qrcodegen/qrcodegen.cpp
 )
 
 # The exe icon (Explorer, the Start Menu shortcuts, the taskbar), from the Portfolio album icon.
