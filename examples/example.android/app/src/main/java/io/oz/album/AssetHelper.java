@@ -23,10 +23,11 @@ public class AssetHelper {
     public static final int Act_Admin = 5;
     public static final int Act_HelpDevice = 6;
 
+    /** @since 0.7.6 */
+    public static final int Act_Publishs = 7;
+
     /**
      * Get web page url.
-     * @param ctx
-     * @param intent
      * @return intent: return =<br>
      * {@link #Act_Album}: {@link #albumHome},<br>
      * {@link #Act_Admin}: {@link #adminHome}, ...
@@ -43,6 +44,8 @@ public class AssetHelper {
                 return ctx.getString(R.string.url_help);
             case Act_HelpDevice:
                 return ctx.getString(R.string.url_help_devid);
+            case Act_Publishs:
+                return ctx.getString(R.string.url_album, AlbumApp.prfConfig.albumroot, ctx.getString(R.string.marg_publist));
             case Act_Landing:
             default:
                 return ctx.getString(R.string.url_landing);

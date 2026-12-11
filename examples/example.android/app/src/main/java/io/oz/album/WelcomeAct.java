@@ -25,34 +25,28 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.Menu;
-import android.view.MotionEvent;
-import android.view.ViewConfiguration;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.WindowManager;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.hbisoft.pickit.DeviceHelper;
 import com.vincent.filepicker.Constant;
 
@@ -87,6 +81,7 @@ import io.oz.R;
 import io.oz.album.client.AnPrefEntries;
 import io.oz.album.client.PrefsContentActivity;
 import io.oz.album.client.widgets.SynodePicker;
+import io.oz.album.webview.MainFab;
 import io.oz.album.webview.VWebAlbum;
 import io.oz.album.webview.WebAlbumAct;
 import io.oz.album.webview.WebViewJavaScriptInterface;
@@ -118,18 +113,25 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     ActivityResultLauncher<Intent> pickMediaStarter;
     ActivityResultLauncher<Intent> pickFileStarter;
     ActivityResultLauncher<Intent> webHelpStarter;
-    /** Storage permission for saving shared files on Android 8 - 9. */
+    /**
+     * Storage permission for saving shared files on Android 8 - 9.
+     */
     ActivityResultLauncher<String> storagePermit;
 
-    /** Shared items waiting for the storage permission. */
+    /**
+     * Shared items waiting for the storage permission.
+     */
     List<Uri> sharesToSave = new ArrayList<>();
-    /** Shared items saved on the device, waiting for login to be backed up. */
+    /**
+     * Shared items saved on the device, waiting for login to be backed up.
+     */
     final List<IFileDescriptor> sharesToUpload = new ArrayList<>();
     MediaStoreShareProvider shareProvider;
 
     TextView msgv;
     AndErrorCtx errCtx;
     private boolean requiresFullscreen;
+    private MainFab fab;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -139,7 +141,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
         PrefsWrapper c = AlbumApp.prfConfig
-                       = PrefsWrapper.loadPrefs(getApplicationContext(), sharedPrefs, getString(R.string.url_landing));
+                = PrefsWrapper.loadPrefs(getApplicationContext(), sharedPrefs, getString(R.string.url_landing));
         clientext.init(c.homeName, c.uid, c.pswd, c.device, c.jserv());
         // Prefs saved by older versions have no devname; don't overwrite the context's with null.
         if (!isblank(c.devname))
@@ -152,71 +154,71 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         wv.addJavascriptInterface(new WebViewJavaScriptInterface(this, (String d) -> {
             if (bool(d)) {
                 requiresFullscreen = true;
-                fabCollapse(false);
+                fab.collapse(false);
                 findViewById(R.id.bar_home_actions).setVisibility(View.GONE);
                 findViewById(R.id.tv_status).setVisibility(View.GONE);
 
-                WindowManager.LayoutParams attrs = getWindow().getAttributes();
-                attrs.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
-                getWindow().setAttributes(attrs);
+//                WindowManager.LayoutParams attrs = getWindow().getAttributes();
+//                attrs.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
+//                getWindow().setAttributes(attrs);
+                setStatusBarHidden(true);
 
-                if(this.getSupportActionBar() != null)
+                if (this.getSupportActionBar() != null)
                     getSupportActionBar().hide();
-            }
-            else {
+            } else {
                 requiresFullscreen = false;
                 findViewById(R.id.bar_home_actions).setVisibility(View.VISIBLE);
                 findViewById(R.id.tv_status).setVisibility(View.VISIBLE);
 
-                WindowManager.LayoutParams attrs = getWindow().getAttributes();
-                attrs.flags &= ~WindowManager.LayoutParams.FLAG_FULLSCREEN;
-                getWindow().setAttributes(attrs);
+//                WindowManager.LayoutParams attrs = getWindow().getAttributes();
+//                attrs.flags &= ~WindowManager.LayoutParams.FLAG_FULLSCREEN;
+//                getWindow().setAttributes(attrs);
+                setStatusBarHidden(false);
 
-                if(this.getSupportActionBar() != null)
+                if (this.getSupportActionBar() != null)
                     getSupportActionBar().show();
             }
         }), "AndroidInterface");
 
         errCtx = new AndErrorCtx().context(this);
 
-        // since 0.7.6, the adding buttons and synode selecting are in the FAB
-        // (min sdk 26, file picking since API 21 is always available,
-        // https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)
-        setupFab();
+        // since 0.7.6, requires API 21 ( > 26 )
+        fab = new MainFab(this);
+        fab.setupFab(this);
 
         if (pickMediaStarter == null)
             pickMediaStarter = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
-                        if (clientext.state() == ConnState.Online) {
-                            onMediasPicked(result);
-                        } else showStatus(R.string.msg_ignore_offline);
-                    }
-                    reloadAlbum();
-                });
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
+                            if (clientext.state() == ConnState.Online) {
+                                onMediasPicked(result);
+                            } else showStatus(R.string.msg_ignore_offline);
+                        }
+                        reloadAlbum();
+                    });
 
         if (pickFileStarter == null)
             pickFileStarter = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
-                        if (clientext.state() == ConnState.Online) {
-                            onFilesPicked(result);
-                        } else showStatus(R.string.msg_ignore_offline);
-                    }
-                    reloadAlbum();
-                });
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
+                            if (clientext.state() == ConnState.Online) {
+                                onFilesPicked(result);
+                            } else showStatus(R.string.msg_ignore_offline);
+                        }
+                        reloadAlbum();
+                    });
 
         if (prefStarter == null)
             prefStarter = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
-                        showStatus(R.string.msg_login_uid, c.uid, c.device);
-                    }
-                    reloadAlbum();
-                });
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == AppCompatActivity.RESULT_OK) {
+                            showStatus(R.string.msg_login_uid, c.uid, c.device);
+                        }
+                        reloadAlbum();
+                    });
 
         if (webHelpStarter == null)
             webHelpStarter = registerForActivityResult(
@@ -248,7 +250,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             acceptShare(getIntent());
     }
 
-    /** singleTop: a share while Album is on top of its task arrives here. */
+    /**
+     * singleTop: a share while Album is on top of its task arrives here.
+     */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -271,7 +275,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-            && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED) {
             sharesToSave.addAll(uris);
             storagePermit.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
@@ -308,7 +312,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         }).start();
     }
 
-    /** Back up saved shares, or keep them until login succeeds. */
+    /**
+     * Back up saved shares, or keep them until login succeeds.
+     */
     void uploadShares() {
         ArrayList<IFileDescriptor> docs;
         synchronized (sharesToUpload) {
@@ -327,32 +333,32 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
         try {
             ((AsynClientier) clientext.tier.fileProvider(shareProvider))
-                .asyVideos(prfConfig.template(), docs,
-                    (rx, rs, seq, total, rsp) -> {
-                        showStatus(R.string.msg_templ_progress,
-                                rx, rs, total, (float) seq / total * 100);
-                        return false;
-                    },
-                    (resps) -> {
-                        int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
-                        runOnUiThread(() -> showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]));
-                        clearStatus();
-                        runOnUiThread(this::reloadAlbum);
-                    },
-                    (c, err, args) -> {
-                        if (c == AnsonMsg.MsgCode.ext) {
-                            errCtx.prepare(msgv, R.string.msg_err_duplicate);
-                            err(null, getString(R.string.msg_err_duplicate), args);
-                        }
-                        else {
-                            errCtx.prepare(msgv, R.string.msg_upload_failed);
-                            err(null, getString(R.string.msg_upload_failed), err, args == null ? null : args[0]);
-                        }
-                    });
+                    .asyVideos(prfConfig.template(), docs,
+                            (rx, rs, seq, total, rsp) -> {
+                                showStatus(R.string.msg_templ_progress,
+                                        rx, rs, total, (float) seq / total * 100);
+                                return false;
+                            },
+                            (resps) -> {
+                                @SuppressWarnings("unchecked")
+                                int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
+                                runOnUiThread(() -> showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]));
+                                clearStatus();
+                                runOnUiThread(this::reloadAlbum);
+                            },
+                            (c, err, args) -> {
+                                if (c == AnsonMsg.MsgCode.ext) {
+                                    errCtx.prepare(msgv, R.string.msg_err_duplicate);
+                                    err(null, getString(R.string.msg_err_duplicate), args);
+                                } else {
+                                    errCtx.prepare(msgv, R.string.msg_upload_failed);
+                                    err(null, getString(R.string.msg_upload_failed), err, args == null ? null : args[0]);
+                                }
+                            });
         } catch (AnsonException e) {
             e.printStackTrace();
             errCtx.prepare(msgv, R.string.msg_upload_failed)
-                  .err(null, e.getMessage(), e.getClass().getName());
+                    .err(null, e.getMessage(), e.getClass().getName());
         }
     }
 
@@ -360,31 +366,33 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     public void onConfigurationChanged(@NotNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
-        WindowManager.LayoutParams attrs = getWindow().getAttributes();
+//        WindowManager.LayoutParams attrs = getWindow().getAttributes();
 
         if (!this.requiresFullscreen)
             if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                attrs.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
-                getWindow().setAttributes(attrs);
+//                attrs.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
+//                getWindow().setAttributes(attrs);
+                setStatusBarHidden(true);
 
-                fabCollapse(false);
+                fab.collapse(false);
                 findViewById(R.id.bar_home_actions).setVisibility(View.GONE);
-                if(this.getSupportActionBar() != null)
+                if (this.getSupportActionBar() != null)
                     getSupportActionBar().hide();
             } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
-                attrs.flags &= ~WindowManager.LayoutParams.FLAG_FULLSCREEN;
-                getWindow().setAttributes(attrs);
+//                attrs.flags &= ~WindowManager.LayoutParams.FLAG_FULLSCREEN;
+//                getWindow().setAttributes(attrs);
+                setStatusBarHidden(false);
 
                 findViewById(R.id.bar_home_actions).setVisibility(View.VISIBLE);
-                if(this.getSupportActionBar() != null)
+                if (this.getSupportActionBar() != null)
                     this.getSupportActionBar().show();
             }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     /**
      * Reload album via call js function.
      */
+    @SuppressLint("SetJavaScriptEnabled")
     void reloadAlbum() {
         if (clientext.tier == null || prfConfig == null)
             return;
@@ -393,13 +401,12 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         reloadWeb(clientext, wv, this, AssetHelper.Act_Album);
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     public static void reloadWeb(AlbumContext singl, WebView wv, Activity act, int webId) {
         if (singl == null || singl.tier == null || singl.tier.client == null)
             return;
 
         SessionClient client = singl.tier.client;
-        if (client == null)
-            return;
 
         String pswd = singl.pswd();
 
@@ -413,9 +420,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
             public void onPageFinished(WebView view, String url) {
                 if (!isblank(pswd)) {
                     String script = f("loadAlbum('%s', '%s', {legacyPDF: true, platform: 'android', serv: '%s'});",
-                                    client.ssInfo().uid(), pswd,
-                                    AlbumApp.prfConfig.jservlist.entry());
-                                    // singl.profiles == null ? singl.synode : singl.profiles.servId);
+                            client.ssInfo().uid(), pswd,
+                            AlbumApp.prfConfig.jservlist.entry());
+                    // singl.profiles == null ? singl.synode : singl.profiles.servId);
                     Utils.warn("\n[Load page script]: %s", script);
                     // https://www.techyourchance.com/communication-webview-javascript-android/
                     wv.evaluateJavascript(script, null);
@@ -437,21 +444,21 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
      */
     void showDlg(int template, Object... args) {
         String msg = getString(template);
-        if (msg != null && len(args) > 0) {
+        if (/*msg != null && */ len(args) > 0) {
             msg = str(msg, args);
         }
         new ComfirmDlg()
                 .dlgMsg(0, 0)
                 .msg(msg)
-                .onOk((dialog, id) -> {
-                    dialog.dismiss();
-                })
+                .onOk((dialog, id) -> dialog.dismiss())
                 .showDlg(this, "")
                 .live(8000);
     }
+
     /**
      * Log in to the synode selected in preferences.
      * If the synode can't be reached, offer to select another one, see {@link #selectSynode(int, Runnable, Runnable)}.
+     *
      * @since 0.7.6, extracted for logging in after selecting a synode
      */
     void login() {
@@ -472,23 +479,23 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                     .jserv(c.jserv());
 
             AlbumApp.login(clientext.pswd(),
-                (client) -> {
-                    runOnUiThread(this::reloadAlbum);
-                    uploadShares();
-                },
-                (code, x) -> {
-                    // since 0.7.6, coded rejections tell the user what to do
-                    int rejected = AlbumApp.loginRejection(x);
-                    if (rejected != 0)
-                        runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(x)));
-                    else {
-                        showStatus(R.string.t_login_failed, clientext.userInf.uid(),
-                                AlbumApp.prfConfig.jserv());
-                        // the synode is not reachable: try another one
-                        if (code == AnsonMsg.MsgCode.exIo)
-                            runOnUiThread(() -> selectSynode(R.string.t_select_other_synode, this::login, null));
-                    }
-                });
+                    (client) -> {
+                        runOnUiThread(this::reloadAlbum);
+                        uploadShares();
+                    },
+                    (code, x) -> {
+                        // since 0.7.6, coded rejections tell the user what to do
+                        int rejected = AlbumApp.loginRejection(x);
+                        if (rejected != 0)
+                            runOnUiThread(() -> showDlg(rejected, AlbumApp.rejectionReasons(x)));
+                        else {
+                            showStatus(R.string.t_login_failed, clientext.userInf.uid(),
+                                    AlbumApp.prfConfig.jserv());
+                            // the synode is not reachable: try another one
+                            if (code == AnsonMsg.MsgCode.exIo)
+                                runOnUiThread(() -> selectSynode(R.string.t_select_other_synode, this::login, null));
+                        }
+                    });
         } catch (Exception e) {
             showStatus(R.string.t_login_failed, clientext.userInf.uid(), AlbumApp.prfConfig.jserv());
         }
@@ -498,8 +505,8 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
      * Let the user select the synode to log in to, from all the synodes in preferences,
      * i.e. the ones added by the user, if there are more than one; otherwise call onCancel.
      *
-     * @param title dialog's title
-     * @param then called after selecting (in the UI thread), e.g. logging in
+     * @param title    dialog's title
+     * @param then     called after selecting (in the UI thread), e.g. logging in
      * @param onCancel called on cancel, or if there's no choice; can be null
      * @since 0.7.6
      */
@@ -511,17 +518,18 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         }
 
         SynodePicker.show(this, title, AlbumApp.prfConfig, false,
-            (ix) -> {
-                synodes.select(ix);
-                AlbumApp.prfConfig.persist();
-                then.run();
-            },
-            onCancel);
+                (ix) -> {
+                    synodes.select(ix);
+                    AlbumApp.prfConfig.persist();
+                    then.run();
+                },
+                onCancel);
     }
 
     /**
      * The FAB's synode button: always show the synodes, and log in to the selected one,
      * unless it's the current one and already online.
+     *
      * @since 0.7.6
      */
     void pickSynode() {
@@ -532,278 +540,301 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         }
 
         SynodePicker.show(this, R.string.t_select_synode, AlbumApp.prfConfig, true,
-            (ix) -> {
-                if (ix == synodes.ix && clientext.state() == ConnState.Online)
-                    return;
-                synodes.select(ix);
-                AlbumApp.prfConfig.persist();
-                clearStatus();
-                login();
-            },
-            null);
+                (ix) -> {
+                    if (ix == synodes.ix && clientext.state() == ConnState.Online)
+                        return;
+                    synodes.select(ix);
+                    AlbumApp.prfConfig.persist();
+                    clearStatus();
+                    login();
+                },
+                null);
     }
 
-    /* ---------------- the speed-dial FAB, since 0.7.6 ---------------- */
-
-    /** Rows of the FAB menu, from top to bottom. */
-    static final int[] fabRows = new int[] {
-            R.id.row_btn_select_synode, R.id.row_btn_pick_file,
-            R.id.row_btn_pick_audio, R.id.row_btn_pick_video, R.id.row_btn_pick_image };
-
-    /** Mini FAB and its label, pairs of (button, label). */
-    static final int[][] fabItems = new int[][] {
-            {R.id.btn_select_synode, R.id.lbl_btn_select_synode},
-            {R.id.btn_pick_file,  R.id.lbl_btn_pick_file},
-            {R.id.btn_pick_audio, R.id.lbl_btn_pick_audio},
-            {R.id.btn_pick_video, R.id.lbl_btn_pick_video},
-            {R.id.btn_pick_image, R.id.lbl_btn_pick_image} };
-
-    boolean fabExpanded;
-    OnBackPressedCallback fabBack;
-
-    /** Activity-private (not in PrefsWrapper): which side the FAB is docked to, and its height in fraction. */
-    static final String fab_left = "fab.left", fab_y = "fab.y";
-
-    @SuppressLint("ClickableViewAccessibility")
-    void setupFab() {
-        FloatingActionButton fab = findViewById(R.id.fab_main);
-        fab.setOnClickListener(v -> { if (fabExpanded) fabCollapse(true); else fabExpand(); });
-        fab.setOnTouchListener(new FabDragger());
-
-        // restore the dragged position, also after rotating (configChanges: no recreating)
-        View parent = findViewById(R.id.bar_home_actions);
-        parent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (r - l != or - ol || b - t != ob - ot) {
-                fabCollapse(false);
-                restoreFabPos();
-            }
-        });
-        findViewById(R.id.fab_scrim).setOnClickListener(v -> fabCollapse(true));
-
-        for (int[] item : fabItems) {
-            View btn = findViewById(item[0]);
-            btn.setOnClickListener(this);
-            // touching the label is the same as touching the button
-            findViewById(item[1]).setOnClickListener(v -> btn.performClick());
-        }
-
-        fabBack = new OnBackPressedCallback(false) {
-            @Override
-            public void handleOnBackPressed() { fabCollapse(true); }
-        };
-        getOnBackPressedDispatcher().addCallback(this, fabBack);
-        fabWake();
-    }
-
-    void fabExpand() {
-        fabExpanded = true;
-        fabBack.setEnabled(true);
-        fabWake(); // stays opaque while the menu is open
-
-        View scrim = findViewById(R.id.fab_scrim);
-        scrim.animate().cancel();
-        scrim.setVisibility(View.VISIBLE);
-        scrim.animate().alpha(1f).setDuration(180).start();
-
-        View menu = findViewById(R.id.fab_menu);
-        boolean below = placeFabMenu();
-        menu.setVisibility(View.VISIBLE);
-        float rise = getResources().getDisplayMetrics().density * 16;
-        // the nearest row (bottom) comes first
-        for (int i = fabRows.length - 1, k = 0; i >= 0; i--, k++) {
-            View row = findViewById(fabRows[i]);
-            row.animate().cancel();
-            row.setAlpha(0f);
-            row.setTranslationY(below ? -rise : rise);
-            row.animate().alpha(1f).translationY(0f)
-               .setStartDelay(k * 30L).setDuration(160)
-               .setInterpolator(new DecelerateInterpolator()).start();
-        }
-
-        findViewById(R.id.fab_main).animate().rotation(45f).setDuration(200)
-                .setInterpolator(new OvershootInterpolator()).start();
-    }
-
-    /** Idle fading of the main FAB: {delay ms, alpha}. Touching it (even when invisible) restores it. */
-    static final float[][] fabFades = new float[][] { {15_000, 0.4f}, {20_000, 0.20f}, {30_000, 0.1f}, {50_000, 0f} };
-    final Handler fabFader = new Handler(Looper.getMainLooper());
-
-    /** Make the main FAB opaque, and restart the idle fading, unless the menu is open. */
-    void fabWake() {
-        View fab = findViewById(R.id.fab_main);
-        if (fab == null) return;
-        fabFader.removeCallbacksAndMessages(null);
-        fabFadeTo(fab, 1f);
-        if (fabExpanded) return;
-        for (float[] f : fabFades)
-            fabFader.postDelayed(() -> fabFadeTo(fab, f[1]), (long) f[0]);
-    }
-
-    static void fabFadeTo(View fab, float alpha) {
-        if (fab.getAlpha() == alpha) return;
-        // the animator's settings are shared with rotating and docking, so set them all
-        fab.animate().alpha(alpha).setStartDelay(0).setDuration(alpha == 1f ? 150 : 600)
-           .setInterpolator(new DecelerateInterpolator()).start();
-    }
+//    /* ---------------- the speed-dial FAB, since 0.7.6 ---------------- */
+//
+//    /**
+//     * Rows of the FAB menu, from top to bottom.
+//     */
+//    static final int[] fabRows = new int[]{
+//            R.id.row_btn_select_synode, R.id.row_btn_pick_file,
+//            R.id.row_btn_pick_audio, R.id.row_btn_pick_video, R.id.row_btn_pick_image};
+//
+//    /**
+//     * Mini FAB and its label, pairs of (button, label).
+//     */
+//    static final int[][] fabItems = new int[][]{
+//            {R.id.btn_select_synode, R.id.lbl_btn_select_synode},
+//            {R.id.btn_pick_file, R.id.lbl_btn_pick_file},
+//            {R.id.btn_pick_audio, R.id.lbl_btn_pick_audio},
+//            {R.id.btn_pick_video, R.id.lbl_btn_pick_video},
+//            {R.id.btn_pick_image, R.id.lbl_btn_pick_image}};
+//
+//    boolean fabExpanded;
+//    OnBackPressedCallback fabBack;
+//
+//    /**
+//     * Activity-private (not in PrefsWrapper): which side the FAB is docked to, and its height in fraction.
+//     */
+//    static final String fab_left = "fab.left", fab_y = "fab.y";
+//
+//    @SuppressLint("ClickableViewAccessibility")
+//    void setupFab(WelcomeAct actt) {
+//        FloatingActionButton fab = actt.findViewById(R.id.fab_main);
+//        fab.setOnClickListener(v -> {
+//            if (fabExpanded) fabCollapse(true);
+//            else fabExpand();
+//        });
+//        fab.setOnTouchListener(new FabDragger());
+//
+//        // restore the dragged position, also after rotating (configChanges: no recreating)
+//        View parent = findViewById(R.id.bar_home_actions);
+//        parent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+//            if (r - l != or - ol || b - t != ob - ot) {
+//                fabCollapse(false);
+//                restoreFabPos();
+//            }
+//        });
+//        actt.findViewById(R.id.fab_scrim).setOnClickListener(v -> fabCollapse(true));
+//
+//        for (int[] item : fabItems) {
+//            View btn = actt.findViewById(item[0]);
+//            btn.setOnClickListener(this);
+//            actt.findViewById(item[1]).setOnClickListener(v -> btn.performClick());
+//        }
+//
+//        fabBack = new OnBackPressedCallback(false) {
+//            @Override
+//            public void handleOnBackPressed() {
+//                fabCollapse(true);
+//            }
+//        };
+//        getOnBackPressedDispatcher().addCallback(this, fabBack);
+//        fabWake();
+//    }
+//
+//    void fabExpand() {
+//        fabExpanded = true;
+//        fabBack.setEnabled(true);
+//        fabWake(); // stays opaque while the menu is open
+//
+//        View scrim = findViewById(R.id.fab_scrim);
+//        scrim.animate().cancel();
+//        scrim.setVisibility(View.VISIBLE);
+//        scrim.animate().alpha(1f).setDuration(180).start();
+//
+//        View menu = findViewById(R.id.fab_menu);
+//        boolean below = placeFabMenu();
+//        menu.setVisibility(View.VISIBLE);
+//        float rise = getResources().getDisplayMetrics().density * 16;
+//        // the nearest row (bottom) comes first
+//        for (int i = fabRows.length - 1, k = 0; i >= 0; i--, k++) {
+//            View row = findViewById(fabRows[i]);
+//            row.animate().cancel();
+//            row.setAlpha(0f);
+//            row.setTranslationY(below ? -rise : rise);
+//            row.animate().alpha(1f).translationY(0f)
+//                    .setStartDelay(k * 30L).setDuration(160)
+//                    .setInterpolator(new DecelerateInterpolator()).start();
+//        }
+//
+//        findViewById(R.id.fab_main).animate().rotation(45f).setDuration(200)
+//                .setInterpolator(new OvershootInterpolator()).start();
+//    }
+//
+//    /**
+//     * Idle fading of the main FAB: {delay ms, alpha}. Touching it (even when invisible) restores it.
+//     */
+//    static final float[][] fabFades = new float[][]{{15_000, 0.4f}, {20_000, 0.20f}, {25_000, 0.1f}, {30_000, 0.05f}};
+//    final Handler fabFader = new Handler(Looper.getMainLooper());
+//
+//    /**
+//     * Make the main FAB opaque, and restart the idle fading, unless the menu is open.
+//     */
+//    static void fabWake() {
+//        View fab = actt.findViewById(R.id.fab_main);
+//        if (fab == null) return;
+//        fabFader.removeCallbacksAndMessages(null);
+//        fabFadeTo(fab, 1f);
+//        if (fabExpanded) return;
+//        for (float[] f : fabFades)
+//            fabFader.postDelayed(() -> fabFadeTo(fab, f[1]), (long) f[0]);
+//    }
+//
+//    static void fabFadeTo(View fab, float alpha) {
+//        if (fab.getAlpha() == alpha) return;
+//        // the animator's settings are shared with rotating and docking, so set them all
+//        fab.animate().alpha(alpha).setStartDelay(0).setDuration(alpha == 1f ? 150 : 600)
+//                .setInterpolator(new DecelerateInterpolator()).start();
+//    }
 
     @Override
     protected void onResume() {
         super.onResume();
-        fabWake();
+        fab.fading();
     }
 
     @Override
     protected void onPause() {
-        fabFader.removeCallbacksAndMessages(null);
+        fab.fader.removeCallbacksAndMessages(null);
         super.onPause();
     }
 
-    /**
-     * Place the menu beside the main FAB, wherever it's dragged to: mini FABs aligned with the main
-     * FAB's center, labels toward the screen's center (flipped with RTL when the FAB is on the left),
-     * above the FAB, or below it if there is no room above.
-     * @return true if placed below the FAB
-     */
-    boolean placeFabMenu() {
-        View parent = findViewById(R.id.bar_home_actions);
-        View fab    = findViewById(R.id.fab_main);
-        View menu   = findViewById(R.id.fab_menu);
-
-        boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
-        menu.setLayoutDirection(left ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        menu.measure(View.MeasureSpec.makeMeasureSpec(parent.getWidth(), View.MeasureSpec.AT_MOST),
-                     View.MeasureSpec.makeMeasureSpec(parent.getHeight(), View.MeasureSpec.AT_MOST));
-        int mw = menu.getMeasuredWidth(), mh = menu.getMeasuredHeight();
-
-        View mini = findViewById(R.id.btn_pick_image);
-        int miniW = mini.getMeasuredWidth() > 0 ? mini.getMeasuredWidth() : fab.getWidth();
-        float inset = (fab.getWidth() - miniW) / 2f;
-        float x = left ? fab.getX() + inset : fab.getX() + fab.getWidth() - inset - mw;
-        menu.setX(Math.max(0, Math.min(x, parent.getWidth() - mw)));
-
-        float gap = getResources().getDisplayMetrics().density * 12;
-        float y = fab.getY() - gap - mh;
-        boolean below = y < 0;
-        if (below)
-            y = Math.min(fab.getY() + fab.getHeight() + gap, parent.getHeight() - mh);
-        menu.setY(Math.max(0, y));
-        return below;
-    }
-
-    void restoreFabPos() {
-        View parent = findViewById(R.id.bar_home_actions);
-        View fab = findViewById(R.id.fab_main);
-        if (parent.getWidth() == 0 || fab.getWidth() == 0) return;
-
-        SharedPreferences p = getPreferences(MODE_PRIVATE);
-        if (!p.contains(fab_y)) return; // never dragged, stay at bottom|end
-        fab.post(() -> {
-            float[] b = fabBounds(parent, fab);
-            fab.setX(p.getBoolean(fab_left, false) ? b[0] : b[1]);
-            fab.setY(b[2] + p.getFloat(fab_y, 1f) * (b[3] - b[2]));
-        });
-    }
-
-    /** @return [minX, maxX, minY, maxY] of the main FAB, keeping the margin */
-    float[] fabBounds(View parent, View fab) {
-        float m = getResources().getDimension(R.dimen.fab_margin);
-        return new float[] { m, parent.getWidth() - fab.getWidth() - m,
-                             m, parent.getHeight() - fab.getHeight() - m };
-    }
-
-    /**
-     * Drags the main FAB, docking it to the nearer side on release, and saves the position.
-     * A touch without moving is a click.
-     */
-    class FabDragger implements View.OnTouchListener {
-        float dx, dy, downX, downY;
-        boolean dragging;
-        final int slop = ViewConfiguration.get(WelcomeAct.this).getScaledTouchSlop();
-
-        @Override
-        public boolean onTouch(View fab, MotionEvent e) {
-            View parent = (View) fab.getParent();
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = e.getRawX(); downY = e.getRawY();
-                    fabWake();
-                    dx = fab.getX() - downX; dy = fab.getY() - downY;
-                    dragging = false;
-                    fab.setPressed(true);
-                    return true;
-
-                case MotionEvent.ACTION_MOVE:
-                    if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
-                        dragging = true;
-                        fab.setPressed(false);
-                        fabCollapse(false);
-                    }
-                    if (dragging) {
-                        float[] b = fabBounds(parent, fab);
-                        fab.setX(Math.max(b[0], Math.min(e.getRawX() + dx, b[1])));
-                        fab.setY(Math.max(b[2], Math.min(e.getRawY() + dy, b[3])));
-                    }
-                    return true;
-
-                case MotionEvent.ACTION_UP:
-                    fab.setPressed(false);
-                    if (!dragging) {
-                        fab.performClick();
-                        return true;
-                    }
-                    float[] b = fabBounds(parent, fab);
-                    boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
-                    fab.animate().x(left ? b[0] : b[1]).setDuration(200)
-                       .setInterpolator(new DecelerateInterpolator()).start();
-                    getPreferences(MODE_PRIVATE).edit()
-                        .putBoolean(fab_left, left)
-                        .putFloat(fab_y, b[3] > b[2] ? (fab.getY() - b[2]) / (b[3] - b[2]) : 1f)
-                        .apply();
-                    return true;
-
-                case MotionEvent.ACTION_CANCEL:
-                    fab.setPressed(false);
-                    return true;
-            }
-            return false;
-        }
-    }
-
-    /**
-     * @param animate false for hiding immediately, e.g. when going fullscreen
-     */
-    void fabCollapse(boolean animate) {
-        if (!fabExpanded) return;
-        fabExpanded = false;
-        if (fabBack != null) fabBack.setEnabled(false);
-        fabWake();
-
-        View scrim = findViewById(R.id.fab_scrim);
-        View menu  = findViewById(R.id.fab_menu);
-        View fab   = findViewById(R.id.fab_main);
-
-        if (!animate) {
-            scrim.animate().cancel();
-            scrim.setAlpha(0f);
-            scrim.setVisibility(View.GONE);
-            menu.setVisibility(View.GONE);
-            fab.animate().cancel();
-            fab.setRotation(0f);
-            return;
-        }
-
-        scrim.animate().alpha(0f).setDuration(150)
-             .withEndAction(() -> { if (!fabExpanded) scrim.setVisibility(View.GONE); }).start();
-        for (int id : fabRows)
-            findViewById(id).animate().alpha(0f).setStartDelay(0).setDuration(120).start();
-        menu.postDelayed(() -> { if (!fabExpanded) menu.setVisibility(View.GONE); }, 130);
-        fab.animate().rotation(0f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
-    }
+//    /**
+//     * Place the menu beside the main FAB, wherever it's dragged to: mini FABs aligned with the main
+//     * FAB's center, labels toward the screen's center (flipped with RTL when the FAB is on the left),
+//     * above the FAB, or below it if there is no room above.
+//     *
+//     * @return true if placed below the FAB
+//     */
+//    boolean placeFabMenu() {
+//        View parent = findViewById(R.id.bar_home_actions);
+//        View fab = findViewById(R.id.fab_main);
+//        View menu = findViewById(R.id.fab_menu);
+//
+//        boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
+//        menu.setLayoutDirection(left ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+//        menu.measure(View.MeasureSpec.makeMeasureSpec(parent.getWidth(), View.MeasureSpec.AT_MOST),
+//                View.MeasureSpec.makeMeasureSpec(parent.getHeight(), View.MeasureSpec.AT_MOST));
+//        int mw = menu.getMeasuredWidth(), mh = menu.getMeasuredHeight();
+//
+//        View mini = findViewById(R.id.btn_pick_image);
+//        int miniW = mini.getMeasuredWidth() > 0 ? mini.getMeasuredWidth() : fab.getWidth();
+//        float inset = (fab.getWidth() - miniW) / 2f;
+//        float x = left ? fab.getX() + inset : fab.getX() + fab.getWidth() - inset - mw;
+//        menu.setX(Math.max(0, Math.min(x, parent.getWidth() - mw)));
+//
+//        float gap = getResources().getDisplayMetrics().density * 12;
+//        float y = fab.getY() - gap - mh;
+//        boolean below = y < 0;
+//        if (below)
+//            y = Math.min(fab.getY() + fab.getHeight() + gap, parent.getHeight() - mh);
+//        menu.setY(Math.max(0, y));
+//        return below;
+//    }
+//
+//    void restoreFabPos() {
+//        View parent = findViewById(R.id.bar_home_actions);
+//        View fab = findViewById(R.id.fab_main);
+//        if (parent.getWidth() == 0 || fab.getWidth() == 0) return;
+//
+//        SharedPreferences p = getPreferences(MODE_PRIVATE);
+//        if (!p.contains(fab_y)) return; // never dragged, stay at bottom|end
+//        fab.post(() -> {
+//            float[] b = fabBounds(parent, fab);
+//            fab.setX(p.getBoolean(fab_left, false) ? b[0] : b[1]);
+//            fab.setY(b[2] + p.getFloat(fab_y, 1f) * (b[3] - b[2]));
+//        });
+//    }
+//
+//    /**
+//     * @return [minX, maxX, minY, maxY] of the main FAB, keeping the margin
+//     */
+//    float[] fabBounds(View parent, View fab) {
+//        float m = getResources().getDimension(R.dimen.fab_margin);
+//        return new float[]{m, parent.getWidth() - fab.getWidth() - m,
+//                m, parent.getHeight() - fab.getHeight() - m};
+//    }
+//
+//    /**
+//     * Drags the main FAB, docking it to the nearer side on release, and saves the position.
+//     * A touch without moving is a click.
+//     */
+//    class FabDragger implements View.OnTouchListener {
+//        float dx, dy, downX, downY;
+//        boolean dragging;
+//        final int slop = ViewConfiguration.get(WelcomeAct.this).getScaledTouchSlop();
+//
+//        @Override
+//        public boolean onTouch(View fab, MotionEvent e) {
+//            View parent = (View) fab.getParent();
+//            switch (e.getActionMasked()) {
+//                case MotionEvent.ACTION_DOWN:
+//                    downX = e.getRawX();
+//                    downY = e.getRawY();
+//                    fabWake();
+//                    dx = fab.getX() - downX;
+//                    dy = fab.getY() - downY;
+//                    dragging = false;
+//                    fab.setPressed(true);
+//                    return true;
+//
+//                case MotionEvent.ACTION_MOVE:
+//                    if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
+//                        dragging = true;
+//                        fab.setPressed(false);
+//                        fabCollapse(false);
+//                    }
+//                    if (dragging) {
+//                        float[] b = fabBounds(parent, fab);
+//                        fab.setX(Math.max(b[0], Math.min(e.getRawX() + dx, b[1])));
+//                        fab.setY(Math.max(b[2], Math.min(e.getRawY() + dy, b[3])));
+//                    }
+//                    return true;
+//
+//                case MotionEvent.ACTION_UP:
+//                    fab.setPressed(false);
+//                    if (!dragging) {
+//                        fab.performClick();
+//                        return true;
+//                    }
+//                    float[] b = fabBounds(parent, fab);
+//                    boolean left = fab.getX() + fab.getWidth() / 2f < parent.getWidth() / 2f;
+//                    fab.animate().x(left ? b[0] : b[1]).setDuration(200)
+//                            .setInterpolator(new DecelerateInterpolator()).start();
+//                    getPreferences(MODE_PRIVATE).edit()
+//                            .putBoolean(fab_left, left)
+//                            .putFloat(fab_y, b[3] > b[2] ? (fab.getY() - b[2]) / (b[3] - b[2]) : 1f)
+//                            .apply();
+//                    return true;
+//
+//                case MotionEvent.ACTION_CANCEL:
+//                    fab.setPressed(false);
+//                    return true;
+//            }
+//            return false;
+//        }
+//    }
+//
+//    /**
+//     * @param animate false for hiding immediately, e.g. when going fullscreen
+//     */
+//    void fabCollapse(boolean animate) {
+//        if (!fabExpanded) return;
+//        fabExpanded = false;
+//        if (fabBack != null) fabBack.setEnabled(false);
+//        fabWake();
+//
+//        View scrim = findViewById(R.id.fab_scrim);
+//        View menu = findViewById(R.id.fab_menu);
+//        View fab = findViewById(R.id.fab_main);
+//
+//        if (!animate) {
+//            scrim.animate().cancel();
+//            scrim.setAlpha(0f);
+//            scrim.setVisibility(View.GONE);
+//            menu.setVisibility(View.GONE);
+//            fab.animate().cancel();
+//            fab.setRotation(0f);
+//            return;
+//        }
+//
+//        scrim.animate().alpha(0f).setDuration(150)
+//                .withEndAction(() -> {
+//                    if (!fabExpanded) scrim.setVisibility(View.GONE);
+//                }).start();
+//        for (int id : fabRows)
+//            findViewById(id).animate().alpha(0f).setStartDelay(0).setDuration(120).start();
+//        menu.postDelayed(() -> {
+//            if (!fabExpanded) menu.setVisibility(View.GONE);
+//        }, 130);
+//        fab.animate().rotation(0f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
+//    }
 
     void showStatus(int template, Object... args) {
         runOnUiThread(() -> {
             String templ = getString(template);
-            if (templ != null && len(args) > 0) {
+            if (/* templ != null && */ len(args) > 0) {
                 String msg = str(templ, args);
                 msgv.setText(msg);
                 msgv.setVisibility(View.VISIBLE);
@@ -836,10 +867,14 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
         if (id == R.id.menu_settings) {
             startPrefsAct();
             return true;
+        } else if (id == R.id.menu_pubs) {
+            startHelpAct(AssetHelper.Act_Publishs);
+            return true;
         } else if (id == R.id.menu_help) {
             startHelpAct(AssetHelper.Act_Help);
             return true;
         }
+
         return super.onOptionsItemSelected(item);
     }
 
@@ -850,9 +885,9 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
 
     /**
      * <a href="https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory">
-     *     Grant accessing directory, Android Developer</a><br/>
+     * Grant accessing directory, Android Developer</a><br/>
      * <a href="https://developer.android.com/training/data-storage/shared/documents-files#persist-permissions">
-     *     Persist permission, Android Developer</a>
+     * Persist permission, Android Developer</a>
      *
      * @param result user's selection
      */
@@ -864,17 +899,15 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 if (clientext.tier == null) {
                     clearStatus();
                     showDlg(R.string.txt_please_login);
-                }
-                else ((AsynClientier)clientext.tier
+                } else ((AsynClientier) clientext.tier
                         .fileProvider(new IFileProvider() {
                             // private String saveFolder;
 
                             @Override
                             public long meta(IFileDescriptor fd) throws IOException {
-                                if (fd == null || !(fd instanceof AndroidFile))
+                                if (!(fd instanceof AndroidFile f))
                                     throw new IOException("Doc descriptor be a non-null AndroidFile instance.");
 
-                                AndroidFile f = (AndroidFile) fd;
                                 File file = new File(f.fullpath());
                                 f.size = file.length();
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -903,14 +936,15 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                                 },
                                 (resps) -> {
                                     clearStatus();
+                                    @SuppressWarnings("unchecked")
                                     int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
-                                    showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]); },
+                                    showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]);
+                                },
                                 (c, err, args) -> {
                                     if (c == AnsonMsg.MsgCode.ext) {
                                         errCtx.prepare(msgv, R.string.msg_err_duplicate);
                                         err(null, getString(R.string.msg_err_duplicate), args); // show it
-                                    }
-                                    else {
+                                    } else {
                                         errCtx.prepare(msgv, R.string.msg_upload_failed);
                                         err(null, getString(R.string.msg_upload_failed), err, args == null ? null : args[0]); // show it
                                     }
@@ -944,12 +978,12 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                         Utils.logi("[AlbumContext.verbose] URI: %s\nPath: %s",
                                 String.valueOf(data.getData()),
                                 getDocDescript(this, clientext.userInf.device, data.getData(),
-                                                       Build.VERSION.SDK_INT));
+                                        Build.VERSION.SDK_INT));
                         errCtx.prepare(msgv, R.string.msg_upload_failed)
                                 .err(null, "URI: %s\nPath: %s",
-                                    String.valueOf(data.getData()),
-                                    getDocDescript(this, clientext.userInf.device,
-                                                   data.getData(), Build.VERSION.SDK_INT).fullpath());
+                                        String.valueOf(data.getData()),
+                                        getDocDescript(this, clientext.userInf.device,
+                                                data.getData(), Build.VERSION.SDK_INT).fullpath());
                     }
                     paths = new ArrayList<>(1);
                     paths.add(getDocDescript(this, clientext.userInf.device, data.getData(), Build.VERSION.SDK_INT));
@@ -958,68 +992,67 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
                 if (clientext.tier == null) {
                     clearStatus();
                     showDlg(R.string.txt_please_login);
-                }
-                else {
-                    ((AsynClientier)clientext.tier
-                    .fileProvider(new IFileProvider() {
-                        // private String saveFolder;
-                        // https://developer.android.com/training/data-storage/shared/documents-files#examine-metadata
-                        @Override
-                        public long meta(IFileDescriptor fd) throws IOException {
-                            if (fd == null || !(fd instanceof AndroidFile))
-                                throw new IOException("Doc descriptor be a non-null AndroidFile instance.");
+                } else {
+                    ((AsynClientier) clientext.tier
+                            .fileProvider(new IFileProvider() {
+                                // private String saveFolder;
+                                // https://developer.android.com/training/data-storage/shared/documents-files#examine-metadata
+                                @Override
+                                public long meta(IFileDescriptor fd) throws IOException {
+                                    if (fd == null || !(fd instanceof AndroidFile f))
+                                        throw new IOException("Doc descriptor be a non-null AndroidFile instance.");
 
-                            AndroidFile f = (AndroidFile) fd;
-                            Uri returnUri = f.contentUri();
+                                    Uri returnUri = f.contentUri();
 
-                            try (Cursor returnCursor = getContentResolver()
-                                    .query(returnUri, null, null, null, null)) {
-                                int nameIndex = returnCursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                                int sizeIndex = returnCursor.getColumnIndex(OpenableColumns.SIZE);
-                                returnCursor.moveToFirst();
-                                f.clientname(returnCursor.getString(nameIndex));
-                                f.size = returnCursor.getLong(sizeIndex);
-                                f.mime = getContentResolver().getType(returnUri);
+                                    try (Cursor returnCursor = getContentResolver()
+                                            .query(returnUri, null, null, null, null)) {
+                                        int nameIndex = returnCursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                                        int sizeIndex = returnCursor.getColumnIndex(OpenableColumns.SIZE);
+                                        returnCursor.moveToFirst();
+                                        f.clientname(returnCursor.getString(nameIndex));
+                                        f.size = returnCursor.getLong(sizeIndex);
+                                        f.mime = getContentResolver().getType(returnUri);
 
-                                Date lastmodify = new Date(DocumentFile.fromSingleUri(getApplicationContext(), returnUri).lastModified());
-                                f.cdate(lastmodify);
+                                        Date lastmodify = new Date(DocumentFile.fromSingleUri(getApplicationContext(), returnUri).lastModified());
+                                        f.cdate(lastmodify);
 
-                                if (isblank(f.folder()))
-                                    f.folder(DateFormat.formatYYmm(lastmodify));
-                                return f.size;
-                            }
-                        }
-                        // https://developer.android.com/training/data-storage/shared/documents-files#input_stream
-                        @Override
-                        public InputStream open(IFileDescriptor p) throws FileNotFoundException {
-                            return getContentResolver().openInputStream(((AndroidFile) p).contentUri());
-                        }
-                    }))
-                    .asyVideos(prfConfig.template(),
-                        paths,
-                        (rx, rs, seq, total, rsp) -> {
-                            showStatus(
-                                    R.string.msg_templ_progress,
-                                    rx, rs, total, (float) seq / total * 100);
-                            return false;
-                        },
-                        (resps) -> {
-                                // clearStatus();
-                                int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
-                                showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]);
-                                if (nums[0] > 0)
-                                    clearStatus();
-                        },
-                        (c, err, args) -> {
-                            if (c == AnsonMsg.MsgCode.ext) {
-                                errCtx.prepare(msgv, R.string.msg_err_duplicate);
-                                err(null, getString(R.string.msg_err_duplicate), args); // show it
-                            }
-                            else {
-                                errCtx.prepare(msgv, R.string.msg_upload_failed);
-                                err(null, getString(R.string.msg_upload_failed), args); // show it
-                            }
-                        });
+                                        if (isblank(f.folder()))
+                                            f.folder(DateFormat.formatYYmm(lastmodify));
+                                        return f.size;
+                                    }
+                                }
+
+                                // https://developer.android.com/training/data-storage/shared/documents-files#input_stream
+                                @Override
+                                public InputStream open(IFileDescriptor p) throws FileNotFoundException {
+                                    return getContentResolver().openInputStream(((AndroidFile) p).contentUri());
+                                }
+                            }))
+                            .asyVideos(prfConfig.template(),
+                                    paths,
+                                    (rx, rs, seq, total, rsp) -> {
+                                        showStatus(
+                                                R.string.msg_templ_progress,
+                                                rx, rs, total, (float) seq / total * 100);
+                                        return false;
+                                    },
+                                    (resps) -> {
+                                        // clearStatus();
+                                        @SuppressWarnings("unchecked")
+                                        int[] nums = Doclientier.parseErrorCodes((List<DocsResp>) resps);
+                                        showDlg(R.string.t_synch_ok, nums[0], nums[1], nums[2]);
+                                        if (nums[0] > 0)
+                                            clearStatus();
+                                    },
+                                    (c, err, args) -> {
+                                        if (c == AnsonMsg.MsgCode.ext) {
+                                            errCtx.prepare(msgv, R.string.msg_err_duplicate);
+                                            err(null, getString(R.string.msg_err_duplicate), args); // show it
+                                        } else {
+                                            errCtx.prepare(msgv, R.string.msg_upload_failed);
+                                            err(null, getString(R.string.msg_upload_failed), args); // show it
+                                        }
+                                    });
                 }
 
                 WebView wv = findViewById(R.id.wv_welcome);
@@ -1061,7 +1094,7 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     @Override
     public void onClick(@NonNull View v) {
         int id = v.getId();
-        fabCollapse(false);
+        fab.collapse(false);
 
         if (id == R.id.btn_select_synode)
             pickSynode();
@@ -1100,9 +1133,23 @@ public class WelcomeAct extends AppCompatActivity implements View.OnClickListene
     public void err(AnsonMsg.MsgCode ok, String msg, String... args) {
         runOnUiThread(() -> {
             String m = msg;
-            try { m = f(msg, (Object[])args); } catch (Exception e) {}
+            try {
+                m = f(msg, (Object[]) args);
+            } catch (Exception ignored) {
+            }
             msgv.setText(m);
             msgv.setVisibility(View.VISIBLE);
         });
+    }
+
+    private void setStatusBarHidden(boolean hide) {
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+
+        if (hide) {
+            controller.hide(WindowInsetsCompat.Type.statusBars());
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars());
+        }
     }
 }

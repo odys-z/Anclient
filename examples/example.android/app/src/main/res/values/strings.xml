@@ -4,6 +4,8 @@
     <string name="menu_prefs" >User Settings</string>
     <string name="menu_help"  >Help</string>
     <string name="menu_admin" >Sharing Policies</string>
+    <string name="menu_news"  >What\'s New</string>
+    <string name="marg_publist" translatable="false">pub</string>
 
     <string name="key_home_cate" translatable="false">key-home-cate</string>
     <string name="txt_prefs_summery_home">Group Registration</string>
@@ -26,10 +28,8 @@
     <string name="jserv_1"       translatable="false">@string/prod_jserv_ir</string>
     <string name="jserv_name1"   translatable="false">@string/prod_jserv_name_ir</string>
     <string name="jserv"         translatable="false">@string/product_landing</string>
-<!--    <string name="qrformat"      translatable="false">QR_CODE</string>-->
 
     <string name="key_regist" translatable="false">btn-register</string>
-<!--    <string name="key_restore_dev" translatable="false">btn-restore-dev</string>-->
     <string name="txt_loadused">Restore a used device</string>
     <string name="txt_regist">Save Device Name</string>
     <string name="txt_scanjserv">Scan jserv address.</string>
@@ -64,8 +64,8 @@
     <string name="err_empty_pswd"    >Password is empty!</string>
     <string name="err_empty_uid"     >User ID is empty!</string>
 
-    <string name="url_landing"       >https://odys-z.github.io/landings/portfolio-0.7</string>
-    <string name="url_help"          >https://odys-z.github.io/products/portfolio/android/quick-start.html</string>
+    <string name="url_landing"       >https://odys-z.github.io/landings/portfolio-0.8</string>
+    <string name="url_help"          >https://odys-z.github.io/products/portfolio/</string>
     <string name="url_help_devid"    >https://odys-z.github.io/products/portfolio/android/synode.html#devices-must-be-identically-registered</string>
 
     <string name="url_home"        translatable="false">https://odys-z.github.io/Anclient</string>

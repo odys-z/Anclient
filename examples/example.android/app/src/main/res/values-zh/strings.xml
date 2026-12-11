@@ -24,8 +24,8 @@
     <string name="err_empty_pswd"    >密码为空！</string>
     <string name="err_empty_uid"     >用户名不能为空！</string>
 
-    <string name="url_landing"       >https://odys-z.github.io/landings/portfolio-0.7/zh</string>
-    <string name="url_help"          >https://odys-z.github.io/products/portfolio/android/quick-start.html</string>
+    <string name="url_landing"       >http://182.150.29.34:2000/products/portfolio-0.8/zh-CN/</string>
+    <string name="url_help"          >https://odys-z.github.io/products/portfolio/zh-CN/</string>
     <string name="url_help_devid"    >https://odys-z.github.io/products/portfolio/android/synode.html#devices-must-be-identically-registered</string>
 
     <string name="txt_prefs_jserv" >文件存储节点：</string>
@@ -43,6 +43,7 @@
     <string name="menu_prefs"      >登录设置</string>
     <string name="menu_help"       >帮 助</string>
     <string name="menu_admin"      >共享设置</string>
+    <string name="menu_news">最新热门</string>
     <string name="txt_prefs_summery_home">组织名称注册</string>
     <string name="btn_add_file"    >+ 文件</string>
     <string name="btn_add_audio"   >+ 音频</string>

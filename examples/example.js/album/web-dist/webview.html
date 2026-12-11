@@ -5,15 +5,45 @@
   <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width" />
 
   <title>Album Home</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #f7f6f2; /* matches the splash background */
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100dvh;
+      box-sizing: border-box;
+      padding: 16px;
+      gap: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #4a4a45;
+    }
+
+    #app img {
+      max-width: 100%;
+      max-height: calc(100dvh - 64px); /* leaves room for padding + text */
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 12px;
+    }
+  </style>
 </head>
 
 <body>
   <!-- To load page, in console: loadAlbum(uid, pswd) -->
-  <div id="app">Album Web v0.4.5
-      <img src=''></img>
-      <hr>
-      <p>If you see this message at the first time, it's probaly we cannot reach you through a fast network connection.</p>
-      <p>Currently the only option is to wait for a while. We are sorry about that!</p>
+  <div id="app">Album Web v0.4.8
+      <img src='_static/splash.png'></img>
   </div>
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <!-- the production build, see webpack.config.js -->
@@ -32,9 +62,6 @@
       album.App.bindHtml('app', {uid, pswd,
         aid, serv, Window, portal: 'webview.html', clientOpts});
     }
-
-    // start / debug script:
-    // loadAlbum('ody', '8964', {legacyPDF: true || !!searchParams.get('android')});
   </script>
 
 </body>
