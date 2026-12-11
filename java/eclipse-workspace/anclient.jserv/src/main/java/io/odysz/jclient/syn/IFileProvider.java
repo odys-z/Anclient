@@ -61,7 +61,6 @@ public interface IFileProvider {
     /**
      * Local files that may hold the same content as a shared item: the same size, and named
      * {@code clientname} or a renamed copy of it, "name (n).ext"
-     * (see {@link ShareLocalizer#sameOrRenamed(String, String)}).
      * Extra candidates are harmless: each one is confirmed by hash.
      */
     default List<? extends IFileDescriptor> candidates(String clientname, long size) throws IOException {

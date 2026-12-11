@@ -69,7 +69,7 @@ public class HttpServClient {
 
 	/**
 	 * Post in synchronized style. Call this within a worker thread.<br>
-	 * See {@link AnsonClientTest} for a query example.<br>
+	 * See AnsonClientTest for a query example.<br>
 	 * IMPORTANT onResponse is called synchronized.
 	 * <p>
 	 * @deprecated Replaced by {@link #post(String, AnsonMsg)}.
@@ -133,7 +133,7 @@ public class HttpServClient {
 
 	/**
 	 * Post in synchronized style. Call this within a worker thread.<br>
-	 * See {@link AnsonClientTest} for a query example.<br>
+	 * See AnsonClientTest for a query example.<br>
 	 * @param url serv-root/port-pattern
 	 * @param jreq
 	 * @return response if succeed
@@ -218,8 +218,6 @@ public class HttpServClient {
 
 	/**
 	 * [Synchronouse / Wait]
-	 * @param url serv-root/port-pattern 
-	 * @return localpath
 	 * @throws IOException 
 	 * @throws SQLException 
 	 * @throws TransException 
@@ -305,11 +303,8 @@ public class HttpServClient {
 	}
 
 	/**
-	 * @deprecated this cannot support breakup point resuming, and is replaced by {@link #download206(String, AnsonMsg, String)}
+	 * @deprecated this cannot support breakup point resuming, and is replaced by {@link #download206(String, AnsonMsg, long, Path, OnProcess...)}.
 	 * 
-	 * @param url
-	 * @param jreq
-	 * @param localpath
 	 * @return localpath
 	 * @throws IOException
 	 * @throws AnsonException

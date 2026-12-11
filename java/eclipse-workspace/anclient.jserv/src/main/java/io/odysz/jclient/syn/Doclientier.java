@@ -293,7 +293,7 @@ public class Doclientier extends Semantier {
         DocsResp respi = null;
 
 		String[] act = AnsonHeader.usrAct("synclient.java", "sync", "c/sync", "push blocks");
-		AnsonHeader header = client.header().act(act);
+//		AnsonHeader header = client.header().act(act);
 
 		List<DocsResp> reslts = new ArrayList<DocsResp>(videos.size());
 
@@ -339,7 +339,7 @@ public class Doclientier extends Semantier {
 					.blockStart(p, ssinf);
 			
 			AnsonMsg<DocsReq> q = client.<DocsReq>userReq(uri, Port.docstier, req) // 2026-8-31 Shouldn't be SynDocollPort.docstier?
-									.header(header); // ISSUE must be a bug .header(client.ssInfo())
+									.header(ssinf, act);
 
 			try {
 				resp0 = client.commit(q, errHandler);
@@ -367,7 +367,7 @@ public class Doclientier extends Semantier {
 					seq++;
 
 					q = client.<DocsReq>userReq(uri, Port.docstier, req)
-								.header(header);
+								.header(ssinf);
 
 					respi = client.commit(q, errHandler);
 					if (proc != null) {
@@ -384,7 +384,7 @@ public class Doclientier extends Semantier {
 				if (req.doc != null) req.doc.clientpath = p.clientpath;
 
 				q = client.<DocsReq>userReq(uri, Port.docstier, req)
-							.header(header);
+							.header(ssinf);
 				respi = client.commit(q, errHandler);
 				if (proc != null) {
 					if (respi.xdoc != null && isblank(respi.xdoc.shareflag()))
@@ -406,7 +406,7 @@ public class Doclientier extends Semantier {
 						req.a(DocsReq.A.blockAbort);
 						if (req.doc != null) req.doc.clientpath = p.clientpath;
 						q = client.<DocsReq>userReq(uri, Port.docstier, req)
-									.header(header);
+									.header(ssinf);
 						respi = client.commit(q, errHandler);
 					} catch (Exception abx) {
 						// keep reporting the original error
@@ -433,10 +433,9 @@ public class Doclientier extends Semantier {
 	
 	/**
 	 * Helper for compose file uploading responses to readable string
-	 * @param resps e.g response of calling {@link #startPushs(String, List, OnProcess, OnDocsOk, OnError...)}. 
 	 * @return [size, denied, invalid]
 	 */
-	public static int[] parseErrorCodes(List<DocsResp> resps) {
+	public static int[] parseErrorCodes(List<? extends DocsResp> resps) {
 		if (resps != null) {
 			int ignored = 0;
 			int invalid = 0;
@@ -463,7 +462,7 @@ public class Doclientier extends Semantier {
 	public DocsResp selectDoc(String docTabl, String docId, ErrorCtx ... onErr) {
 		OnError errHandler = onErr == null || onErr.length == 0 ? errCtx : onErr[0];
 		String[] act = AnsonHeader.usrAct("synclient.java", "synch", "c/photo", "multi synch");
-		AnsonHeader header = client.header().act(act);
+//		AnsonHeader header = client.header().act(act);
 
 		DocsReq req = (DocsReq) new DocsReq(docTabl, synuri)
 					.pageInf(0, -1, "pid", docId)
@@ -473,7 +472,7 @@ public class Doclientier extends Semantier {
 		try {
 			AnsonMsg<DocsReq> q = client
 					.<DocsReq>userReq(synuri, Port.docstier, req)
-					.header(header);
+					.header(client.ssInfo(), act);
 
 			resp = client.commit(q, errCtx);
 		} catch (AnsonException | SemanticException e) {
@@ -491,7 +490,7 @@ public class Doclientier extends Semantier {
 	public DocsResp listNodes(String docTabl, String org, ErrorCtx ... onErr) {
 		OnError errHandler = onErr == null || onErr.length == 0 ? errCtx : onErr[0];
 		String[] act = AnsonHeader.usrAct("synclient.java", "synch", "c/photo", "multi synch");
-		AnsonHeader header = client.header().act(act);
+//		AnsonHeader header = client.header().act(act);
 
 		DocsReq req = new DocsReq(docTabl, synuri);
 		req.a(A.orgNodes);
@@ -500,7 +499,7 @@ public class Doclientier extends Semantier {
 		DocsResp resp = null;
 		try {
 			AnsonMsg<DocsReq> q = client.<DocsReq>userReq(synuri, Port.docstier, req)
-										.header(header);
+										.header(client.ssInfo(), act);
 
 			resp = client.commit(q, errCtx);
 		} catch (AnsonException | SemanticException e) {
@@ -520,9 +519,9 @@ public class Doclientier extends Semantier {
 		DocsResp resp = null;
 		try {
 			String[] act = AnsonHeader.usrAct("synclient.java", "del", "d/photo", "");
-			AnsonHeader header = client.header().act(act);
+//			AnsonHeader header = client.header().act(act);
 			AnsonMsg<DocsReq> q = client.<DocsReq>userReq(synuri, Port.docstier, req)
-										.header(header);
+										.header(client.ssInfo(), act);
 
 			resp = client.commit(q, errCtx);
 		} catch (AnsonException | SemanticException e) {
@@ -571,17 +570,10 @@ public class Doclientier extends Semantier {
 		return isNull(resps) ? null : resps.get(0);
 	}
 	
-	/**
-	 * @param page
-	 * @param tabl
-	 * @return reply
-	 * @throws TransException
-	 * @throws IOException
-	 */
 	public <T extends IPort> DocsResp synQueryPathsPage(PathsPage page, T port)
 			throws TransException, IOException {
 		String[] act = AnsonHeader.usrAct(synuri, port.name(), A.selectSyncs, "query sync");
-		AnsonHeader header = client.header().act(act);
+//		AnsonHeader header = client.header().act(act);
 
 		DocsReq req = (DocsReq) new DocsReq()
 				.syncing(page)
@@ -591,7 +583,7 @@ public class Doclientier extends Semantier {
 
 		AnsonMsg<DocsReq> q = client
 				.<DocsReq>userReq(synuri, port, req)
-				.header(header); // ISSUE must be a bug .header(client.ssInfo())
+				.header(client.ssInfo(), act);
 
 		DocsResp resp = client.commit(q, errCtx);
 

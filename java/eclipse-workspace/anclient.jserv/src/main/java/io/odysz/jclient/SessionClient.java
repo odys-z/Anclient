@@ -409,8 +409,6 @@ public class SessionClient {
 
 	/**
 	 * Download with break point resuming, by range header.
-	 * @param startb 
-	 * @param onblock 
 	 * 
 	 * @return the local path
 	 * @since 0.5.18
@@ -438,7 +436,7 @@ public class SessionClient {
 	/**
 	 * @deprecated Since 0.5.18,
 	 * this cannot support breakup point resuming,
-	 * and is replaced by {@link #download206(String, AnsonMsg, String)}
+	 * and is replaced by {@link #download206(String, String, IPort, String, DocRef, OnProcess)}.
 	 * 
 	 * @param uri
 	 * @param port
