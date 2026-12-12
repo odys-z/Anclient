@@ -5,12 +5,22 @@ import { computeColumnLayout } from './layouts/columns';
 import { computeRowLayout } from './layouts/justified';
 import { findIdealNodeSearch } from './utils/findIdealNodeSearch';
 import Photo, { type PhotoProps, PhotoPropType } from './photo-ts';
+import { ImageSlide } from '../../react/widgets/gallery-view';
 
 export type PhotoClickHandler = (
   event: React.MouseEvent,
   ix: number
 ) => void
 
+export interface ThumbItem extends PhotoProps {
+  legend: any;
+  width: number;
+  height: number;
+  top?: number;
+  left?: number;
+  containerHeight?: number;
+  mime?: string;
+}
 
 export interface GalleryProps {
   photos: Array<PhotoProps>
@@ -66,7 +76,7 @@ const Gallery = function Gallery({
   const galleryEl = useRef(null);
 
   useLayoutEffect(() => {
-    let animationFrameID = null;
+    let animationFrameID: number;
     const observer = new ResizeObserver(entries => {
       // only do something if width changes
       const newWidth = entries[0].contentRect.width;
@@ -99,7 +109,7 @@ const Gallery = function Gallery({
     };
   });
 
-  const handleClick = (event, { index }) => onClick(event, index);
+  const handleClick = (event: React.MouseEvent, { index }: any) => onClick?.(event, index);
 
   // no containerWidth until after first render with refs, skip calculations and render nothing
   if (!containerWidth) return <div ref={galleryEl}>&nbsp;</div>;
@@ -123,8 +133,8 @@ const Gallery = function Gallery({
       }
     }
 
-    galleryStyle = { display: 'flex', flexWrap: 'wrap', flexDirection: 'row' };
-    thumbs = computeRowLayout({ containerWidth: width, limitNodeSearch, targetRowHeight, margin, photos });
+    galleryStyle = { display: 'flex', flexWrap: 'wrap', flexDirection: 'row' } as React.CSSProperties;
+    thumbs = computeRowLayout({ containerWidth: width, limitNodeSearch, targetRowHeight, margin, photos }) as ThumbItem[];
   }
   if (direction === 'column') {
     // allow user to calculate columns from containerWidth
@@ -138,23 +148,23 @@ const Gallery = function Gallery({
       if (containerWidth >= 900) columns = 3;
       if (containerWidth >= 1500) columns = 4;
     }
-    galleryStyle = { position: 'relative' };
-    thumbs = computeColumnLayout({ containerWidth: width, columns, margin, photos });
+    galleryStyle = { position: 'relative' } as React.CSSProperties;
+    thumbs = computeColumnLayout({ containerWidth: width, columns, margin, photos }) as ThumbItem[];
     galleryStyle.height = thumbs[thumbs.length - 1].containerHeight;
   }
 
   return (
     <div className="react-photo-gallery--gallery">
       <div ref={galleryEl} style={galleryStyle}>
-        {thumbs.map((thumb, index) => {
-          const { mime, left, top, containerHeight, ...photo } = thumb;
+        {thumbs?.map((thumb: ThumbItem, index: number) => {
+          const { left, top, containerHeight, ...photo } = thumb;
           return Photo({
             index, key: thumb.key || thumb.src, legend: thumb.legend,
             left, top, containerHeight,
             margin, direction, videoControl,
-            onClick: onClick ? handleClick : null,
-            onSlideLoad: (p) => {},
-            mime, photo
+            onClick: onClick ? handleClick : undefined,
+            onSlideLoad: (_p: any) => {},
+            mime: photo.mime, photo: photo as ImageSlide
           });
         })}
       </div>
@@ -174,13 +184,7 @@ Gallery.propTypes = {
   renderImage: PropTypes.func,
 };
 
-// Gallery.defaultProps = {
-//   margin: 2,
-//   direction: 'row',
-//   targetRowHeight: 300,
-// };
-
 const GalleryMem = React.memo(Gallery);
 
-export { Photo, Gallery };
+export { Photo, Gallery, PhotoPropType  };
 export default GalleryMem;

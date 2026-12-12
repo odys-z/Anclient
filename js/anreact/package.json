@@ -1,6 +1,6 @@
 {
   "name": "@anclient/anreact",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "description": "Anclient built on React.js.",
   "main": "./src/an-components.ts",
   "types": "./src/an-components.ts",

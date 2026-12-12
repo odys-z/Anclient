@@ -1,0 +1,1 @@
+Resources stup. See semantic-doc/update-portal

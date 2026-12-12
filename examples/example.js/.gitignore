@@ -28,7 +28,7 @@ node_modules
 !**/web-dist/pdfjs-legacy
 **/web-dist/pdfjs-legacy/*
 !**/web-dist/pdfjs-*/*.md
-!**/web-dist/pub
+!**/web-dist/update
 !**/web-dist/_static
 
 **/private.html
