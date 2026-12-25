@@ -4,6 +4,9 @@
 #include <vector>
 #include <thread>
 #include <chrono>
+#include <fstream>
+
+#include <nlohmann/json.hpp>
 
 #include <io/odysz/utils.h>
 #include <io/odysz/anson.h>
@@ -60,12 +63,51 @@ protected:
             FAIL() << "IPC agent is not ready: " << setup_error;
     }
 
+    /**
+     * Register this device, named settings.device, as the desktop does (AsynClienter::login_device()),
+     * and write the replied device id into a copy of the settings, for the agent, which logs in with
+     * A.login: since jserv-album 0.8.4, synodes reject a device id that is not registered.
+     * The device of the same name is restored, so it's the same one each time, e.g. after an upgrade.
+     */
+    static bool regist_device() {
+        const OnLink  onlink = [](connect_state) {};
+        const OnError onerr  = [](MsgCode c, const string& m, const vector<string>&) { anerror(m); };
+        const string  devname = settings.device;
+
+        settings.device = ""; // regist_login's device id: none, find it by name, or register
+        Doclientier tier{"h_photos", settings, JServUrl{settings.synode_jserv, &opts}, onlink, onerr};
+        bool ok = tier.regist_login(settings.admin, settings.domain_token, devname,
+            [](MsgCode::Code c, const string& m, const shared_ptr<SemanticException>&) {
+                setup_error = std::format("regist_login rejected, {}: {}", MsgCode::to_string(c), m);
+            });
+        if (!ok) return false;
+
+        settings.device = tier.client.ssInf.device;
+        if (settings.device.empty()) {
+            setup_error = "regist_login replied no device id.";
+            return false;
+        }
+        anlog(std::format("[E2E] device {}: {}", devname, settings.device));
+
+        nlohmann::json js;
+        std::ifstream(settings_json) >> js;
+        js["device"] = settings.device;
+        settings_json = "settings/e2e-device-settings.json";
+        std::ofstream(settings_json) << js.dump(2);
+        return true;
+    }
+
     static bool start_agent() {
         if (!fs::exists(settings_json)) {
             setup_error = "settings file not found: " + settings_json;
             return false;
         }
         Anson::from_file(settings_json, settings, &opts);
+
+        // for E2E_PushSync only, which needs a synode
+        if (!env_str("SYNODE_E2E_PEER_VOL", "").empty() && !regist_device())
+            return false;
+
         agentController = new JavaAgentController(settings);
 
         if (!agentController->start_agent(settings_json)) {

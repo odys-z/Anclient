@@ -188,8 +188,10 @@ public class HttpServClient {
 
 			if (x.code() != MsgCode.ok) {
 				// since 0.5.28, the exception replied with ServPort.errx(), e.g. a DocsException
+				// An uncoded one has no message, which is not serialized, only replied in msg, e.g.
+				// DocUser.verifyDevice()'s "Device %s is not registered in domain %s ..."
 				SemanticException ex = x.body(0).ex();
-				if (ex == null)
+				if (ex == null || ex.excode() == 0 && isblank(ex.getMessage()))
 					ex = new SemanticException(
 						"Code: %s, mesage:\n%s", x.code().name(), x.body(0).msg());
 
