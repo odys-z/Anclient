@@ -4,9 +4,6 @@
 #include <vector>
 #include <thread>
 #include <chrono>
-#include <fstream>
-
-#include <nlohmann/json.hpp>
 
 #include <io/odysz/utils.h>
 #include <io/odysz/anson.h>
@@ -89,11 +86,8 @@ protected:
         }
         anlog(std::format("[E2E] device {}: {}", devname, settings.device));
 
-        nlohmann::json js;
-        std::ifstream(settings_json) >> js;
-        js["device"] = settings.device;
         settings_json = "settings/e2e-device-settings.json";
-        std::ofstream(settings_json) << js.dump(2);
+        settings.to_file(settings_json, &opts); // as the desktop saves its settings, Slingleton
         return true;
     }
 

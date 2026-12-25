@@ -1,5 +1,7 @@
 package io.oz.anclient.app;
 
+import java.util.HashMap;
+
 import io.odysz.anson.AnsonField;
 import io.odysz.jclient.AnclientSettings;
 
@@ -52,6 +54,16 @@ public class DesktopSettings extends AnclientSettings {
 
 	public int wstimeout;
 	public String[] ipc_tiers;
+
+	/** The name of the device, {@link #device} is the id replied by regist_login. */
+	public String devname;
+
+	/**
+	 * The domains logged in, written by the desktop, Slingleton.save_settings(). Not used by the
+	 * agent, but must be declared: antson can't skip an object field that is unknown, i.e. the agent
+	 * can't start with the settings the desktop has saved ("Obj type not found").
+	 */
+	public HashMap<String, DomainSettings> domains;
 
 	public DesktopSettings() {
 		wstimeout = 60000;
