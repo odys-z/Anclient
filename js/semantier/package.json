@@ -1,12 +1,13 @@
 {
   "name": "@anclient/semantier",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "The anclient's common package depending on pure js object that can be used for js unit test.",
   "main": "./anclient.ts",
   "directories": {},
   "scripts": {
     "debug": "webpack-cli --config mocha.config.js && mocha -- --inspect inspect dist/testBundle.js ",
-    "test": "webpack-cli --config mocha.config.js && mocha dist/testBundle.js "
+    "test": "webpack-cli --config mocha.config.js && mocha dist/testBundle.js ",
+    "test:legacy": "webpack-cli --config test/legacy/webpack.legacy.config.js && node test/legacy/run-legacy.js"
   },
   "types": "./anclient.ts",
   "keywords": [
@@ -19,13 +20,17 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
     "@babel/preset-env": "^7.20.2",
     "@babel/preset-typescript": "^7.21.0",
     "@types/chai": "^4.3.5",
     "@types/mocha": "^10.0.1",
+    "acorn": "^8.19.2",
     "babel": "^6.23.0",
     "babel-loader": "^9.1.2",
+    "babel-plugin-polyfill-corejs3": "^1.0.0",
     "chai": "^4.3.7",
+    "core-js": "^3.52.0",
     "mocha": "^10.2.0",
     "webpack": "^5.77.0",
     "webpack-cli": "^5.0.1",
